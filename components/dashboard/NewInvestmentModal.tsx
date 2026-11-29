@@ -5,6 +5,7 @@ import { X, TrendingUp, AlertCircle, Loader2, Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getActiveUser } from "@/lib/auth/activeUser";
 import { getPlanIntervalInfo } from "@/lib/plans/intervals";
+import { parseCleanAmount } from "@/lib/utils/amount";
 
 interface InvestmentPlan {
   id: string;
@@ -49,13 +50,17 @@ export default function NewInvestmentModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedPlan) { setError("Please select an investment plan."); return; }
-    const numAmount = parseFloat(amount);
-    if (isNaN(numAmount) || numAmount < selectedPlan.min_amount || numAmount > selectedPlan.max_amount) {
+    const numAmount = parseCleanAmount(amount);
+    if (isNaN(numAmount) || numAmount <= 0) {
+      setError("Please enter a valid investment amount.");
+      return;
+    }
+    if (numAmount < selectedPlan.min_amount || numAmount > selectedPlan.max_amount) {
       setError(`Amount must be between $${selectedPlan.min_amount.toLocaleString()} and $${selectedPlan.max_amount.toLocaleString()} for the ${selectedPlan.name} plan.`);
       return;
     }
     if (numAmount > currentBalance) {
-      setError(`Insufficient balance. Available: $${currentBalance.toLocaleString()}`);
+      setError(`Insufficient balance. Available in selected wallet: $${currentBalance.toLocaleString()}`);
       return;
     }
 
@@ -99,8 +104,9 @@ export default function NewInvestmentModal({
     onClose();
   };
 
-  const dailyRoi = selectedPlan && amount && !isNaN(parseFloat(amount))
-    ? (parseFloat(amount) * selectedPlan.interest_rate) / 100
+  const cleanNum = parseCleanAmount(amount);
+  const dailyRoi = selectedPlan && cleanNum > 0
+    ? (cleanNum * selectedPlan.interest_rate) / 100
     : null;
 
   return (
@@ -130,7 +136,7 @@ export default function NewInvestmentModal({
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form noValidate onSubmit={handleSubmit} className="space-y-5">
 
           {/* Plan Selector */}
           <div>
@@ -218,17 +224,38 @@ export default function NewInvestmentModal({
                 </span>
               )}
             </div>
-            <input
-              type="number"
-              min={selectedPlan?.min_amount || 500}
-              max={selectedPlan?.max_amount || 20000000}
-              step="any"
-              required
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="e.g. 1000"
-              className="hm-input font-mono font-bold text-base"
-            />
+            <div className="relative">
+              <input
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                value={amount}
+                onChange={(e) => {
+                  setAmount(e.target.value);
+                  setError(null);
+                }}
+                placeholder="e.g. 1000"
+                className="hm-input font-mono font-bold text-base pr-16"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const maxAllowed = selectedPlan
+                    ? Math.min(currentBalance, selectedPlan.max_amount)
+                    : currentBalance;
+                  setAmount(maxAllowed.toString());
+                  setError(null);
+                }}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded bg-[#15182B]/10 hover:bg-[#15182B] text-[#15182B] hover:text-white text-[11px] font-bold font-mono transition-colors cursor-pointer"
+              >
+                MAX
+              </button>
+            </div>
+            {parseCleanAmount(amount) > 0 && (
+              <p className="mt-1 text-[11px] text-emerald-700 font-mono font-semibold">
+                Recognized amount: ${parseCleanAmount(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
+              </p>
+            )}
           </div>
 
           {/* ROI Preview */}

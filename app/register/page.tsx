@@ -9,6 +9,7 @@ import {
   CheckCircle2, Loader2, Eye, EyeOff, TrendingUp, ShieldCheck, Zap
 } from "lucide-react";
 import Image from "next/image";
+import YouHodlerLogo from "@/components/common/YouHodlerLogo";
 
 const inputCls = "hm-input hm-input-with-icon-left";
 
@@ -244,13 +245,11 @@ export default function RegisterPage() {
 
         <div className="absolute inset-0 bg-[radial-gradient(#232742_1px,transparent_1px)] [background-size:24px_24px] opacity-60 pointer-events-none" />
 
-        <div className="relative z-10 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#15182B] border border-[#E9B737]/30 flex items-center justify-center text-[#E9B737]">
-            <BarChart2 className="w-4.5 h-4.5" />
-          </div>
-          <span className="text-[19px] font-bold text-white tracking-tight font-display">
-            YOUHODLER<span className="text-[#E9B737]">.</span>
-          </span>
+        {/* Logo */}
+        <div className="relative z-10 flex items-center">
+          <Link href="/">
+            <YouHodlerLogo size="lg" variant="dark" />
+          </Link>
         </div>
 
         <div className="relative z-10 space-y-8">
@@ -294,13 +293,8 @@ export default function RegisterPage() {
       <div className="flex-1 flex flex-col justify-center items-center p-6 sm:p-12 bg-[#fafafa] overflow-y-auto">
         <div className="w-full max-w-[420px]">
 
-          <Link href="/" className="flex items-center gap-2 mb-8 lg:hidden">
-            <div className="w-8 h-8 rounded-xl bg-[#15182B] flex items-center justify-center text-[#E9B737]">
-              <BarChart2 className="w-4 h-4" />
-            </div>
-            <span className="text-[17px] font-bold tracking-tight text-zinc-950 font-display">
-              YOUHODLER<span className="text-[#E9B737]">.</span>
-            </span>
+          <Link href="/" className="inline-flex items-center mb-8 lg:hidden">
+            <YouHodlerLogo size="md" variant="light" />
           </Link>
 
           <div className="mb-8">

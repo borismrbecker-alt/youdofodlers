@@ -7,6 +7,7 @@ import { TrendingUp, LogOut, ArrowDownRight, ArrowUpRight, Plus, ShieldAlert, Wa
 import { createClient } from "@/lib/supabase/client";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import LanguageSelector from "@/components/common/LanguageSelector";
+import YouHodlerLogo from "@/components/common/YouHodlerLogo";
 
 interface DashboardHeaderProps {
   userEmail?: string;
@@ -75,13 +76,11 @@ export default function DashboardHeader({
 
         {/* Brand Logo & Status */}
         <Link href="/dashboard" className="flex items-center gap-3 group">
-          <div className="w-10 h-10 rounded-md bg-[#15182B] flex items-center justify-center shadow-md group-hover:scale-105 transition-transform text-[#E9B737] border border-[#232742]">
-            <TrendingUp className="w-5 h-5 font-bold" />
-          </div>
+          <YouHodlerLogo size="md" variant="light" showText={false} />
           <div>
-            <span className="text-xl font-black tracking-tight text-[#15182B] flex items-center gap-1.5 font-display uppercase">
-              YouHodler<span className="text-[#E9B737]">.</span>
-              <span className="inline-block w-2 h-2 rounded-full bg-[#E9B737] animate-pulse" />
+            <span className="text-xl font-bold tracking-tight text-[#15182B] flex items-center gap-1.5 font-sans">
+              YouHodler<span className="text-blue-600 font-extrabold">.</span>
+              <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             </span>
             <span className="block text-[10px] text-slate-400 font-bold tracking-widest uppercase font-mono">
               {t.dashboard.investorWorkspace}

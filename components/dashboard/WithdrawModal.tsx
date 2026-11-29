@@ -5,6 +5,7 @@ import { X, ArrowUpRight, AlertCircle, Loader2, QrCode, UploadCloud, Trash2, Che
 import { createClient } from "@/lib/supabase/client";
 import { getActiveUser } from "@/lib/auth/activeUser";
 import { uploadPayoutQrCode } from "@/lib/supabase/storage";
+import { parseCleanAmount } from "@/lib/utils/amount";
 
 interface WithdrawModalProps {
   isOpen: boolean;
@@ -119,9 +120,25 @@ export default function WithdrawModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const numAmount = parseFloat(amount);
-    if (isNaN(numAmount) || numAmount <= 0) { setError("Please enter a valid withdrawal amount."); return; }
-    if (numAmount > currentBalance) { setError(`Insufficient balance. Available: $${currentBalance.toLocaleString()}`); return; }
+    const numAmount = parseCleanAmount(amount);
+    if (isNaN(numAmount) || numAmount <= 0) {
+      setError("Please enter a valid withdrawal amount.");
+      return;
+    }
+    if (numAmount > currentBalance) {
+      setError(`Insufficient balance. Available in selected wallet: $${currentBalance.toLocaleString()}`);
+      return;
+    }
+    const minLimit = Number(selectedMethod?.min_limit || 10);
+    if (numAmount < minLimit) {
+      setError(`The minimum withdrawal amount for ${selectedMethod?.name || "this method"} is $${minLimit.toLocaleString()}.`);
+      return;
+    }
+    const maxLimit = Number(selectedMethod?.max_limit || 10000000);
+    if (numAmount > maxLimit) {
+      setError(`The maximum withdrawal amount for ${selectedMethod?.name || "this method"} is $${maxLimit.toLocaleString()}.`);
+      return;
+    }
 
     const hasActiveQr = Boolean((useSavedQr && savedQrUrl) || selectedQrFile);
 
@@ -273,7 +290,7 @@ export default function WithdrawModal({
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form noValidate onSubmit={handleSubmit} className="space-y-5">
 
           {/* Wallet Selector */}
           <div>
@@ -283,7 +300,10 @@ export default function WithdrawModal({
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => setWalletType("interest_wallet")}
+                onClick={() => {
+                  setWalletType("interest_wallet");
+                  setError(null);
+                }}
                 className={`p-3.5 rounded-lg border text-left transition-all cursor-pointer ${
                   walletType === "interest_wallet"
                     ? "border-[#15182B] bg-[#15182B]/5 ring-1 ring-[#E9B737]/60 shadow-xs"
@@ -295,7 +315,10 @@ export default function WithdrawModal({
               </button>
               <button
                 type="button"
-                onClick={() => setWalletType("deposit_wallet")}
+                onClick={() => {
+                  setWalletType("deposit_wallet");
+                  setError(null);
+                }}
                 className={`p-3.5 rounded-lg border text-left transition-all cursor-pointer ${
                   walletType === "deposit_wallet"
                     ? "border-[#15182B] bg-[#15182B]/5 ring-1 ring-[#E9B737]/60 shadow-xs"
@@ -331,20 +354,72 @@ export default function WithdrawModal({
 
           {/* Amount */}
           <div>
-            <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-1.5 font-mono">
-              Amount (USD)
-            </label>
-            <input
-              type="number"
-              min={selectedMethod?.min_limit || 10}
-              max={currentBalance > 0 ? currentBalance : undefined}
-              step="any"
-              required
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder={`Available: $${currentBalance.toLocaleString()}`}
-              className="hm-input font-mono font-bold text-base"
-            />
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-widest font-mono">
+                Amount (USD)
+              </label>
+              <div className="flex items-center gap-1.5">
+                {[0.25, 0.5, 0.75, 1].map((pct) => (
+                  <button
+                    key={pct}
+                    type="button"
+                    onClick={() => {
+                      const calculated = Math.floor(currentBalance * pct);
+                      setAmount(calculated.toString());
+                      setError(null);
+                    }}
+                    className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold transition-colors cursor-pointer ${
+                      pct === 1
+                        ? "bg-[#15182B] text-white hover:bg-[#E9B737] hover:text-[#15182B]"
+                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    }`}
+                  >
+                    {pct === 1 ? "MAX" : `${pct * 100}%`}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="relative">
+              <input
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                value={amount}
+                onChange={(e) => {
+                  setAmount(e.target.value);
+                  setError(null);
+                }}
+                placeholder={`Available: $${currentBalance.toLocaleString()}`}
+                className="hm-input font-mono font-bold text-base pr-16"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setAmount(currentBalance.toString());
+                  setError(null);
+                }}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded bg-[#15182B]/10 hover:bg-[#15182B] text-[#15182B] hover:text-white text-[11px] font-bold font-mono transition-colors cursor-pointer"
+              >
+                MAX
+              </button>
+            </div>
+
+            {/* Live conversion helper & limits */}
+            <div className="flex items-center justify-between mt-1.5 text-[11px] font-mono">
+              <span className="text-slate-400">
+                {parseCleanAmount(amount) > 0 ? (
+                  <span className="text-emerald-700 font-semibold">
+                    Amount: ${parseCleanAmount(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
+                  </span>
+                ) : (
+                  <span>Available: ${currentBalance.toLocaleString()}</span>
+                )}
+              </span>
+              <span className="text-slate-500">
+                Min: ${Number(selectedMethod?.min_limit || 10).toLocaleString()}
+              </span>
+            </div>
           </div>
 
           {/* ── Payout Destination Type Toggle ── */}

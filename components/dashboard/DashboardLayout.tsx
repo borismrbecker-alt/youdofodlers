@@ -11,6 +11,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import LanguageSelector from "@/components/common/LanguageSelector";
+import YouHodlerLogo from "@/components/common/YouHodlerLogo";
 import { getActiveUser, exitImpersonation } from "@/lib/auth/activeUser";
 
 interface DashboardLayoutProps {
@@ -116,13 +117,8 @@ export default function DashboardLayout({ children, userEmail: initialEmail }: D
             <Globe className="w-3.5 h-3.5 text-[#E9B737]" />
             <span>Site</span>
           </Link>
-          <Link href="/dashboard" className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-md bg-[#0E101D] border border-[#232742] flex items-center justify-center">
-              <Wallet className="w-3.5 h-3.5 text-[#E9B737]" />
-            </div>
-            <span className="text-[15px] font-bold tracking-tight text-white font-display uppercase">
-              YouHodler<span className="text-[#E9B737]">.</span>
-            </span>
+          <Link href="/dashboard" className="flex items-center">
+            <YouHodlerLogo size="sm" variant="dark" />
           </Link>
         </div>
         <div className="flex items-center gap-2">
@@ -145,15 +141,13 @@ export default function DashboardLayout({ children, userEmail: initialEmail }: D
         {/* Logo Header */}
         <div className="h-16 px-5 flex items-center justify-between border-b border-[#E2E4EC] flex-shrink-0 bg-white">
           <Link href="/dashboard" className="flex items-center gap-2.5 group">
-            <div className="w-9 h-9 rounded-md bg-[#15182B] border border-[#232742] flex items-center justify-center shadow-xs text-[#E9B737] group-hover:scale-105 transition-transform">
-              <Wallet className="w-4.5 h-4.5" />
-            </div>
+            <YouHodlerLogo size="md" variant="light" showText={false} />
             <div>
-              <div className="text-[15px] font-extrabold tracking-tight text-[#15182B] leading-none font-display uppercase">
-                YouHodler<span className="text-[#E9B737]">.</span>
+              <div className="text-[15px] font-extrabold tracking-tight text-slate-900 leading-none font-sans">
+                YouHodler<span className="text-blue-600 font-extrabold">.</span>
               </div>
               <div className="text-[10px] text-slate-500 font-mono tracking-wide mt-1 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#E9B737] inline-block animate-pulse" />
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block animate-pulse" />
                 {t.dashboard.investorWorkspace}
               </div>
             </div>

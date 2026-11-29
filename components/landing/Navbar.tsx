@@ -7,6 +7,7 @@ import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 import LanguageSelector from "@/components/common/LanguageSelector";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import YouHodlerLogo from "@/components/common/YouHodlerLogo";
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -61,16 +62,8 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
 
         {/* Brand */}
-        <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="w-8 h-8 rounded-xl bg-blue-600 flex items-center justify-center shadow-[0_2px_10px_rgba(37,99,235,0.35),inset_0_1px_0_rgba(255,255,255,0.2)] group-hover:scale-105 transition-transform">
-            <svg viewBox="0 0 24 24" fill="none" className="w-4.5 h-4.5 text-white" stroke="currentColor">
-              <rect x="5" y="7" width="5" height="12" rx="2.5" fill="currentColor" stroke="none" />
-              <rect x="14" y="3" width="5" height="16" rx="2.5" fill="currentColor" stroke="none" />
-            </svg>
-          </div>
-          <span className="text-lg font-bold tracking-tight text-white font-sans">
-            YouHodler<span className="text-blue-500">.</span>
-          </span>
+        <Link href="/" className="group cursor-pointer">
+          <YouHodlerLogo size="md" variant="dark" />
         </Link>
 
         {/* Desktop Nav */}

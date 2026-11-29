@@ -20,7 +20,7 @@ interface InvestmentTier {
 }
 
 const DEFAULT_PLANS: InvestmentTier[] = [
-  { id: "regular",  name: "Regular",   rate: 2.5,  weeks: 8,  min: 500,     max: 2000,     step: 100,    badge: "Starter",    interval: "Weekly", capitalBack: true },
+  { id: "regular",  name: "Regular",   rate: 2.5,  weeks: 8,  min: 300,     max: 2000,     step: 100,    badge: "Starter",    interval: "Weekly", capitalBack: true },
   { id: "silver",   name: "Silver",    rate: 4.0,  weeks: 12, min: 3000,    max: 5000,     step: 250,    badge: "Growth",     interval: "Weekly", capitalBack: true },
   { id: "gold",     name: "Gold",      rate: 6.0,  weeks: 16, min: 10000,   max: 20000,    step: 1000,   badge: "Popular",    interval: "Weekly", capitalBack: true },
   { id: "vip",      name: "VIP",       rate: 10.0, weeks: 24, min: 50000,   max: 200000,   step: 5000,   badge: "High Yield", interval: "Weekly", capitalBack: true },

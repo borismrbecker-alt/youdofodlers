@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   Zap,
 } from "lucide-react";
+import YouHodlerLogo from "@/components/common/YouHodlerLogo";
 
 function LoginForm() {
   const router = useRouter();
@@ -64,13 +65,8 @@ function LoginForm() {
   return (
     <div className="w-full max-w-[380px]">
       {/* Mobile logo */}
-      <Link href="/" className="flex items-center gap-2 mb-8 lg:hidden">
-        <div className="w-8 h-8 rounded-xl bg-[#15182B] flex items-center justify-center text-[#E9B737]">
-          <BarChart2 className="w-4 h-4" />
-        </div>
-        <span className="text-[17px] font-bold tracking-tight text-zinc-950 font-display">
-          YOUHODLER<span className="text-[#E9B737]">.</span>
-        </span>
+      <Link href="/" className="inline-flex items-center mb-8 lg:hidden">
+        <YouHodlerLogo size="md" variant="light" />
       </Link>
 
       <div className="mb-8">
@@ -222,13 +218,10 @@ export default function LoginPage() {
         <div className="absolute inset-0 bg-[radial-gradient(#232742_1px,transparent_1px)] [background-size:24px_24px] opacity-60 pointer-events-none" />
 
         {/* Logo */}
-        <div className="relative z-10 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#15182B] border border-[#E9B737]/30 flex items-center justify-center text-[#E9B737]">
-            <BarChart2 className="w-4.5 h-4.5" />
-          </div>
-          <span className="text-[19px] font-bold text-white tracking-tight font-display">
-            YOUHODLER<span className="text-[#E9B737]">.</span>
-          </span>
+        <div className="relative z-10 flex items-center">
+          <Link href="/">
+            <YouHodlerLogo size="lg" variant="dark" />
+          </Link>
         </div>
 
         {/* Content */}

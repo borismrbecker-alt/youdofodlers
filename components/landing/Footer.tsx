@@ -6,6 +6,7 @@ import { ShieldCheck, Mail, Phone, MapPin, ArrowRight, Building2 } from "lucide-
 import { createClient } from "@/lib/supabase/client";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import LanguageSelector from "@/components/common/LanguageSelector";
+import YouHodlerLogo from "@/components/common/YouHodlerLogo";
 
 const CORPORATE_ENTITIES = [
   {
@@ -60,16 +61,8 @@ export default function Footer() {
 
           {/* Brand Column */}
           <div className="space-y-4 md:col-span-1">
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-[0_2px_10px_rgba(37,99,235,0.35)]">
-                <svg viewBox="0 0 24 24" fill="none" className="w-4.5 h-4.5 text-white" stroke="currentColor">
-                  <rect x="5" y="7" width="5" height="12" rx="2.5" fill="currentColor" stroke="none" />
-                  <rect x="14" y="3" width="5" height="16" rx="2.5" fill="currentColor" stroke="none" />
-                </svg>
-              </div>
-              <span className="text-lg font-bold tracking-tight text-white font-sans">
-                YouHodler<span className="text-blue-500">.</span>
-              </span>
+            <Link href="/" className="group cursor-pointer">
+              <YouHodlerLogo size="md" variant="dark" />
             </Link>
             
             <p className="text-slate-400 leading-relaxed text-xs">

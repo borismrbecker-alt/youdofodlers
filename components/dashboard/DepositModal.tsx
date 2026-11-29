@@ -5,6 +5,7 @@ import { X, ArrowDownRight, Copy, Check, AlertCircle, Loader2, QrCode, UploadClo
 import { createClient } from "@/lib/supabase/client";
 import { getActiveUser } from "@/lib/auth/activeUser";
 import { uploadDepositProof } from "@/lib/supabase/storage";
+import { parseCleanAmount } from "@/lib/utils/amount";
 
 interface DepositModalProps {
   isOpen: boolean;
@@ -57,7 +58,7 @@ export default function DepositModal({ isOpen, gateways, onClose, onSuccess }: D
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const numAmount = parseFloat(amount);
+    const numAmount = parseCleanAmount(amount);
     if (isNaN(numAmount) || numAmount <= 0) {
       setError("Please enter a valid deposit amount.");
       return;
@@ -65,8 +66,8 @@ export default function DepositModal({ isOpen, gateways, onClose, onSuccess }: D
     if (selectedGateway) {
       const min = Number(selectedGateway.min_limit || 0);
       const max = Number(selectedGateway.max_limit || Infinity);
-      if (numAmount < min) { setError(`Minimum deposit is $${min}`); return; }
-      if (numAmount > max) { setError(`Maximum deposit is $${max}`); return; }
+      if (numAmount < min) { setError(`Minimum deposit for ${selectedGateway.name} is $${min.toLocaleString()}`); return; }
+      if (numAmount > max) { setError(`Maximum deposit for ${selectedGateway.name} is $${max.toLocaleString()}`); return; }
     }
 
     setLoading(true);
@@ -157,7 +158,7 @@ export default function DepositModal({ isOpen, gateways, onClose, onSuccess }: D
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="space-y-4">
           {/* Gateway selector */}
           <div>
             <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-1.5 font-mono">
@@ -185,16 +186,22 @@ export default function DepositModal({ isOpen, gateways, onClose, onSuccess }: D
               Deposit Amount (USD)
             </label>
             <input
-              type="number"
-              min={selectedGateway?.min_limit || 1}
-              max={selectedGateway?.max_limit || 100000}
-              step="any"
-              required
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              onChange={(e) => {
+                setAmount(e.target.value);
+                setError(null);
+              }}
               placeholder="e.g. 500.00"
               className="hm-input font-mono font-bold text-base"
             />
+            {parseCleanAmount(amount) > 0 && (
+              <p className="mt-1 text-[11px] text-emerald-700 font-mono font-semibold">
+                Recognized amount: ${parseCleanAmount(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
+              </p>
+            )}
           </div>
 
           {/* Gateway payment details */}
