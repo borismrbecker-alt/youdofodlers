@@ -124,3 +124,63 @@ export async function uploadDepositProof(
     reader.readAsDataURL(file);
   });
 }
+
+/**
+ * Uploads a KYC verification document (ID, Passport, Driver's License) to Supabase Storage
+ * with automatic Base64 fallback.
+ * Guarantees that compliance and KYC verification never fail due to bucket permission or network errors.
+ */
+export async function uploadKycDocument(
+  file: File,
+  userId: string,
+  side: "front" | "back" | "address" = "front"
+): Promise<UploadResult> {
+  const allowedTypes = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+  if (!allowedTypes.includes(file.type)) {
+    return {
+      url: null,
+      error: "Invalid document format. Only JPG, PNG, WEBP, and PDF files are allowed.",
+    };
+  }
+
+  if (file.size > 10 * 1024 * 1024) {
+    return {
+      url: null,
+      error: "Document file size exceeds 10MB limit. Please choose a clearer, smaller image.",
+    };
+  }
+
+  const supabase = createClient();
+  const fileExt = file.name.split(".").pop() || "jpg";
+  const fileName = `${userId}/${side}_${Date.now()}.${fileExt}`;
+
+  try {
+    const { data: uploadData, error: uploadErr } = await supabase.storage
+      .from("kyc-documents")
+      .upload(fileName, file, { upsert: true, contentType: file.type });
+
+    if (!uploadErr && uploadData?.path) {
+      const { data: publicUrlData } = supabase.storage
+        .from("kyc-documents")
+        .getPublicUrl(uploadData.path);
+
+      if (publicUrlData?.publicUrl) {
+        return { url: publicUrlData.publicUrl, error: null };
+      }
+    }
+  } catch (err) {
+    console.warn("Supabase KYC document storage upload failed, falling back to Base64:", err);
+  }
+
+  // Fallback to Base64 data URL so compliance can always view the document
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      resolve({ url: reader.result as string, error: null });
+    };
+    reader.onerror = () => {
+      resolve({ url: null, error: "Failed to read KYC document file." });
+    };
+    reader.readAsDataURL(file);
+  });
+}

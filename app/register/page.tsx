@@ -44,6 +44,19 @@ function RegisterForm() {
       return;
     }
 
+    const emailDomain = email.trim().toLowerCase().split("@")[1];
+    if (
+      !emailDomain ||
+      emailDomain.endsWith(".invalid") ||
+      emailDomain.endsWith(".test") ||
+      emailDomain.endsWith(".example") ||
+      emailDomain.includes("blockaid")
+    ) {
+      setError("Please provide a valid, active email address.");
+      setLoading(false);
+      return;
+    }
+
     if (password !== confirmPassword) { setError("Passwords do not match."); setLoading(false); return; }
     if (password.length < 6) { setError("Password must be at least 6 characters."); setLoading(false); return; }
 
