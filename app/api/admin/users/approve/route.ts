@@ -49,7 +49,7 @@ export async function POST(req: Request) {
     // 1. Fetch target user
     const { data: targetUser, error: fetchErr } = await adminSupabase
       .from("profiles")
-      .select("id, email, full_name, status, is_banned")
+      .select("id, email, full_name, status")
       .eq("id", targetUserId)
       .single();
 
@@ -58,12 +58,12 @@ export async function POST(req: Request) {
     }
 
     if (action === "reject") {
-      // Reject / freeze user
+      // Reject user
       await adminSupabase
         .from("profiles")
         .update({
           status: "rejected",
-          is_banned: true,
+          updated_at: new Date().toISOString(),
         })
         .eq("id", targetUserId);
 
@@ -75,7 +75,7 @@ export async function POST(req: Request) {
       .from("profiles")
       .update({
         status: "active",
-        is_banned: false,
+        updated_at: new Date().toISOString(),
       })
       .eq("id", targetUserId);
 

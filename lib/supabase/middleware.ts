@@ -41,16 +41,23 @@ export async function updateSession(request: NextRequest) {
     if (metaRole !== "admin") {
       const { data: profile } = await supabase
         .from("profiles")
-        .select("status, is_banned, role")
+        .select("status, role")
         .eq("id", user.id)
         .limit(1)
         .maybeSingle();
 
       if (profile?.role !== "admin") {
+        if (profile?.status === "banned" || profile?.status === "frozen") {
+          const url = request.nextUrl.clone();
+          url.pathname = "/login";
+          url.searchParams.set("error", "account_frozen");
+          return NextResponse.redirect(url);
+        }
+
         if (
           profile?.status === "pending_approval" ||
           profile?.status === "pending" ||
-          profile?.is_banned
+          profile?.status === "rejected"
         ) {
           const url = request.nextUrl.clone();
           url.pathname = "/pending-approval";
@@ -110,16 +117,19 @@ export async function updateSession(request: NextRequest) {
 
     const { data: profile } = await supabase
       .from("profiles")
-      .select("status, is_banned, role")
+      .select("status, role")
       .eq("id", user.id)
       .limit(1)
       .maybeSingle();
 
     const url = request.nextUrl.clone();
-    if (
+    if (profile?.status === "banned" || profile?.status === "frozen") {
+      url.pathname = "/login";
+      url.searchParams.set("error", "account_frozen");
+    } else if (
       profile?.status === "pending_approval" ||
       profile?.status === "pending" ||
-      profile?.is_banned
+      profile?.status === "rejected"
     ) {
       url.pathname = "/pending-approval";
     } else {

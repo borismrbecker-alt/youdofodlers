@@ -66,7 +66,8 @@ function RegisterForm() {
         data: { 
           full_name: fullName, 
           username: cleanUsername,
-          referred_by_code: referralCode.trim() || null 
+          referred_by_code: referralCode.trim() || null,
+          status: "pending_approval",
         } 
       },
     });
@@ -77,15 +78,19 @@ function RegisterForm() {
       // Set status to pending_approval and dispatch activation pending email
       const newUserId = data.user?.id;
       if (newUserId) {
-        fetch("/api/auth/register-pending", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            userId: newUserId,
-            email,
-            fullName: fullName || cleanUsername,
-          }),
-        }).catch((err) => console.warn("Failed to set pending status & email:", err));
+        try {
+          await fetch("/api/auth/register-pending", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              userId: newUserId,
+              email,
+              fullName: fullName || cleanUsername,
+            }),
+          });
+        } catch (err) {
+          console.warn("Failed to set pending status & email:", err);
+        }
       }
 
       setSuccess("Registration received! Your account is awaiting administrator review and activation. Redirecting…");

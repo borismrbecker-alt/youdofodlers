@@ -34,13 +34,13 @@ export default function PendingApprovalPage() {
 
     const { data: profile } = await supabase
       .from("profiles")
-      .select("full_name, status, role, is_banned")
+      .select("full_name, status, role")
       .eq("id", user.id)
       .maybeSingle();
 
     if (profile) {
       setUserName(profile.full_name || "");
-      if (profile.role === "admin" || (profile.status === "active" && !profile.is_banned)) {
+      if (profile.role === "admin" || profile.status === "active") {
         setIsApproved(true);
         setTimeout(() => {
           router.push("/dashboard");

@@ -37,6 +37,8 @@ import {
   EyeOff,
   Link2,
   Lock,
+  Trash2,
+  Snowflake,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -97,6 +99,12 @@ export default function AdminUsersPage() {
   const [userFilterTab, setUserFilterTab] = useState<"all" | "pending" | "active" | "banned">("all");
   const [approvingUserId, setApprovingUserId] = useState<string | null>(null);
   const [userActionFeedback, setUserActionFeedback] = useState<string | null>(null);
+
+  // Freeze & Delete user action states
+  const [deleteUser, setDeleteUser] = useState<any | null>(null);
+  const [deletingUser, setDeletingUser] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
 
   const handleApproveUser = async (userId: string) => {
     setApprovingUserId(userId);
@@ -390,10 +398,61 @@ export default function AdminUsersPage() {
     }
   };
 
-  const handleToggleFreezeUser = async (userId: string, currentBanned: boolean) => {
-    const supabase = createClient();
-    await supabase.from("profiles").update({ is_banned: !currentBanned }).eq("id", userId);
-    fetchUsers();
+  const handleToggleFreezeUser = async (user: any) => {
+    setActionLoadingId(user.id);
+    setUserActionFeedback(null);
+    try {
+      const isCurrentlyFrozen = user.status === "banned" || user.status === "frozen";
+      const res = await fetch("/api/admin/users/freeze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetUserId: user.id,
+          action: isCurrentlyFrozen ? "unfreeze" : "freeze",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to update account freeze status.");
+      }
+      setUserActionFeedback(data.message || (isCurrentlyFrozen ? "Account unfrozen successfully!" : "Account frozen successfully!"));
+      await fetchUsers();
+      setTimeout(() => setUserActionFeedback(null), 4000);
+    } catch (err: any) {
+      alert(err.message || "Failed to toggle account freeze status");
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  const handleOpenDeleteModal = (user: any) => {
+    setDeleteUser(user);
+    setDeleteError(null);
+  };
+
+  const handleConfirmDeleteUser = async () => {
+    if (!deleteUser) return;
+    setDeletingUser(true);
+    setDeleteError(null);
+    try {
+      const res = await fetch("/api/admin/users/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ targetUserId: deleteUser.id }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to delete investor account.");
+      }
+      setUserActionFeedback(data.message || "Investor account permanently deleted.");
+      setDeleteUser(null);
+      await fetchUsers();
+      setTimeout(() => setUserActionFeedback(null), 5000);
+    } catch (err: any) {
+      setDeleteError(err.message || "Failed to delete user account.");
+    } finally {
+      setDeletingUser(false);
+    }
   };
 
   const handleOpenStatement = async (user: any) => {
@@ -441,13 +500,13 @@ export default function AdminUsersPage() {
     setSubmitting(false);
   };
 
-  const pendingCount = users.filter(
-    (u) => u.status === "pending_approval" || u.status === "pending"
-  ).length;
-  const activeCount = users.filter(
-    (u) => !u.is_banned && u.status !== "pending_approval" && u.status !== "pending"
-  ).length;
-  const bannedCount = users.filter((u) => u.is_banned).length;
+  const isUserFrozen = (u: any) => u.status === "banned" || u.status === "frozen";
+  const isUserPending = (u: any) =>
+    u.status === "pending_approval" || u.status === "pending" || u.status === "rejected";
+
+  const pendingCount = users.filter((u) => isUserPending(u)).length;
+  const bannedCount = users.filter((u) => isUserFrozen(u)).length;
+  const activeCount = users.filter((u) => !isUserFrozen(u) && !isUserPending(u)).length;
 
   const filteredUsers = users.filter((u) => {
     const matchesSearch =
@@ -457,11 +516,9 @@ export default function AdminUsersPage() {
 
     if (!matchesSearch) return false;
 
-    if (userFilterTab === "pending")
-      return u.status === "pending_approval" || u.status === "pending";
-    if (userFilterTab === "active")
-      return !u.is_banned && u.status !== "pending_approval" && u.status !== "pending";
-    if (userFilterTab === "banned") return u.is_banned;
+    if (userFilterTab === "pending") return isUserPending(u);
+    if (userFilterTab === "active") return !isUserFrozen(u) && !isUserPending(u);
+    if (userFilterTab === "banned") return isUserFrozen(u);
     return true;
   });
 
@@ -574,16 +631,16 @@ export default function AdminUsersPage() {
                     <td className="py-3">
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
-                          user.is_banned
+                          isUserFrozen(user)
                             ? "bg-rose-50 text-rose-700 border border-rose-200"
-                            : user.status === "pending_approval" || user.status === "pending"
+                            : isUserPending(user)
                             ? "bg-amber-50 text-amber-800 border border-amber-300 font-bold animate-pulse"
                             : "bg-emerald-50 text-emerald-700 border border-emerald-200"
                         }`}
                       >
-                        {user.is_banned
+                        {isUserFrozen(user)
                           ? "FROZEN"
-                          : user.status === "pending_approval" || user.status === "pending"
+                          : isUserPending(user)
                           ? "AWAITING APPROVAL"
                           : "ACTIVE"}
                       </span>
@@ -597,7 +654,7 @@ export default function AdminUsersPage() {
                     <td className="py-3 text-right">
                       <div className="flex flex-wrap items-center justify-end gap-1.5 min-w-[360px]">
                         {/* Approve User Button if pending */}
-                        {(user.status === "pending_approval" || user.status === "pending") && (
+                        {isUserPending(user) && (
                           <button
                             type="button"
                             disabled={approvingUserId === user.id}
@@ -643,6 +700,7 @@ export default function AdminUsersPage() {
                           <span>Password</span>
                         </button>
 
+                        {/* Statement Button */}
                         <button
                           type="button"
                           onClick={() => handleOpenStatement(user)}
@@ -651,17 +709,28 @@ export default function AdminUsersPage() {
                         >
                           Statement
                         </button>
+
+                        {/* Freeze / Unfreeze Toggle Button */}
                         <button
                           type="button"
-                          onClick={() => handleToggleFreezeUser(user.id, user.is_banned)}
-                          className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap ${
-                            user.is_banned
+                          disabled={actionLoadingId === user.id}
+                          onClick={() => handleToggleFreezeUser(user)}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1 shadow-xs ${
+                            isUserFrozen(user)
                               ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
                               : "bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100"
-                          }`}
+                          } disabled:opacity-50`}
+                          title={isUserFrozen(user) ? "Unfreeze investor account" : "Freeze investor account"}
                         >
-                          {user.is_banned ? "Unfreeze" : "Freeze"}
+                          {actionLoadingId === user.id ? (
+                            <RefreshCw className="w-3 h-3 animate-spin" />
+                          ) : (
+                            <Snowflake className="w-3 h-3" />
+                          )}
+                          <span>{isUserFrozen(user) ? "Unfreeze" : "Freeze"}</span>
                         </button>
+
+                        {/* Login as User */}
                         <button
                           type="button"
                           onClick={() => {
@@ -674,12 +743,26 @@ export default function AdminUsersPage() {
                         >
                           Login as User
                         </button>
+
+                        {/* Adjust Balance */}
                         <button
                           type="button"
                           onClick={() => handleOpenBalanceModal(user)}
                           className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 text-[11px] font-bold transition-all cursor-pointer shadow-xs whitespace-nowrap"
                         >
                           Adjust
+                        </button>
+
+                        {/* Permanent Delete User Account Button */}
+                        <button
+                          type="button"
+                          disabled={actionLoadingId === user.id}
+                          onClick={() => handleOpenDeleteModal(user)}
+                          className="px-2.5 py-1 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 border border-red-200 text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1 shadow-xs"
+                          title={`Permanently delete investor account ${user.email}`}
+                        >
+                          <Trash2 className="w-3 h-3 text-red-600" />
+                          <span>Delete</span>
                         </button>
                       </div>
                     </td>
@@ -1116,14 +1199,26 @@ export default function AdminUsersPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleToggleFreezeUser(bioUser.id, bioUser.is_banned)}
-                  className={`px-3 py-1.5 rounded-lg font-bold text-xs cursor-pointer ${
-                    bioUser.is_banned
+                  disabled={actionLoadingId === bioUser.id}
+                  onClick={async () => {
+                    await handleToggleFreezeUser(bioUser);
+                    setBioUser((prev: any) =>
+                      prev
+                        ? {
+                            ...prev,
+                            status: isUserFrozen(prev) ? "active" : "banned",
+                          }
+                        : null
+                    );
+                  }}
+                  className={`px-3 py-1.5 rounded-lg font-bold text-xs cursor-pointer flex items-center gap-1 ${
+                    isUserFrozen(bioUser)
                       ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
                       : "bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100"
-                  }`}
+                  } disabled:opacity-50`}
                 >
-                  {bioUser.is_banned ? "Unfreeze Account" : "Freeze Account"}
+                  <Snowflake className="w-3.5 h-3.5" />
+                  <span>{isUserFrozen(bioUser) ? "Unfreeze Account" : "Freeze Account"}</span>
                 </button>
               </div>
 
@@ -2014,6 +2109,81 @@ export default function AdminUsersPage() {
                   )}
                 </tbody>
               </table>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Permanent Account Delete Confirmation Modal */}
+      {deleteUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-in fade-in">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-red-200 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2.5 text-red-600">
+                <div className="w-9 h-9 rounded-xl bg-red-100 flex items-center justify-center text-red-600 font-bold">
+                  <Trash2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-slate-900 text-sm">Delete Investor Account</h3>
+                  <p className="text-[11px] text-slate-500">Permanent and irreversible action</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDeleteUser(null)}
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3.5 bg-red-50 border border-red-200 rounded-xl space-y-2">
+              <div className="flex items-start gap-2 text-red-800 text-xs">
+                <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-red-600" />
+                <div>
+                  <span className="font-bold">Warning:</span> You are about to permanently delete the account for{" "}
+                  <span className="font-mono font-bold text-red-950 underline">{deleteUser.email}</span>
+                  {deleteUser.full_name ? ` (${deleteUser.full_name})` : ""}.
+                </div>
+              </div>
+              <p className="text-[11px] text-red-700 leading-relaxed">
+                This will wipe out all corresponding deposits, withdrawals, active investments, wallet balances, and credentials from both the database and authentication provider.
+              </p>
+            </div>
+
+            {deleteError && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <span>{deleteError}</span>
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setDeleteUser(null)}
+                disabled={deletingUser}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteUser}
+                disabled={deletingUser}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-red-600 hover:bg-red-700 transition-all flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
+              >
+                {deletingUser ? (
+                  <>
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    <span>Deleting Account…</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Yes, Permanently Delete</span>
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </div>

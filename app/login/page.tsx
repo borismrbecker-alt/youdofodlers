@@ -37,7 +37,9 @@ function LoginForm() {
     if (msgParam === "password_updated") {
       setInfoMsg("Your password has been reset successfully. Please sign in with your new credentials.");
     }
-    if (errParam) {
+    if (errParam === "account_frozen") {
+      setError("Your account has been frozen by administration. Please contact support@youhodler.top for assistance.");
+    } else if (errParam) {
       setError(errParam);
     }
   }, [searchParams]);
@@ -61,7 +63,7 @@ function LoginForm() {
       if (authData.user) {
         const { data: profile } = await supabase
           .from("profiles")
-          .select("role, status, is_banned")
+          .select("role, status")
           .eq("id", authData.user.id)
           .maybeSingle();
 
@@ -71,10 +73,17 @@ function LoginForm() {
           return;
         }
 
+        if (profile?.status === "banned" || profile?.status === "frozen") {
+          await supabase.auth.signOut();
+          setError("Your account has been frozen by administration. Please contact support@youhodler.top for assistance.");
+          setLoading(false);
+          return;
+        }
+
         if (
           profile?.status === "pending_approval" ||
           profile?.status === "pending" ||
-          profile?.is_banned
+          profile?.status === "rejected"
         ) {
           router.push("/pending-approval");
           router.refresh();
