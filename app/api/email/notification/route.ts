@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { sendEmail } from "@/lib/email/resend";
 import {
   getWelcomeEmail,
+  getAccountPendingApprovalEmail,
+  getAccountApprovedEmail,
   getDepositReceivedEmail,
   getDepositApprovedEmail,
   getDepositRejectedEmail,
@@ -46,6 +48,12 @@ export async function POST(req: Request) {
     let emailData: { subject: string; html: string } | null = null;
 
     switch (type) {
+      case "account_pending_approval":
+        emailData = getAccountPendingApprovalEmail(name || "Investor", to);
+        break;
+      case "account_approved":
+        emailData = getAccountApprovedEmail(name || "Investor", to);
+        break;
       case "welcome":
         emailData = getWelcomeEmail(name || "Investor", to);
         break;

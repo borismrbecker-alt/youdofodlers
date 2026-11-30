@@ -29,10 +29,35 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   // ── Protect /dashboard routes ──────────────────────────────────────────
-  if (!user && request.nextUrl.pathname.startsWith("/dashboard")) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    return NextResponse.redirect(url);
+  if (request.nextUrl.pathname.startsWith("/dashboard")) {
+    if (!user) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/login";
+      return NextResponse.redirect(url);
+    }
+
+    // Check if account is approved by admin
+    const metaRole = user.user_metadata?.role as string | undefined;
+    if (metaRole !== "admin") {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("status, is_banned, role")
+        .eq("id", user.id)
+        .limit(1)
+        .maybeSingle();
+
+      if (profile?.role !== "admin") {
+        if (
+          profile?.status === "pending_approval" ||
+          profile?.status === "pending" ||
+          profile?.is_banned
+        ) {
+          const url = request.nextUrl.clone();
+          url.pathname = "/pending-approval";
+          return NextResponse.redirect(url);
+        }
+      }
+    }
   }
 
   // ── Protect /admin routes ──────────────────────────────────────────────
@@ -76,8 +101,30 @@ export async function updateSession(request: NextRequest) {
     (request.nextUrl.pathname === "/login" ||
       request.nextUrl.pathname === "/register")
   ) {
+    const metaRole = user.user_metadata?.role as string | undefined;
+    if (metaRole === "admin") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/admin";
+      return NextResponse.redirect(url);
+    }
+
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("status, is_banned, role")
+      .eq("id", user.id)
+      .limit(1)
+      .maybeSingle();
+
     const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
+    if (
+      profile?.status === "pending_approval" ||
+      profile?.status === "pending" ||
+      profile?.is_banned
+    ) {
+      url.pathname = "/pending-approval";
+    } else {
+      url.pathname = "/dashboard";
+    }
     return NextResponse.redirect(url);
   }
 

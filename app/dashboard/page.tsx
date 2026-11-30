@@ -199,7 +199,7 @@ export default function DashboardPage() {
 
   const referralLink = typeof window !== "undefined"
     ? `${window.location.origin}/register?ref=${profile?.referral_code || "ALPHA789"}`
-    : `https://youhodler.com/register?ref=${profile?.referral_code || "ALPHA789"}`;
+    : `https://youhodler.top/register?ref=${profile?.referral_code || "ALPHA789"}`;
 
   const copyReferral = () => {
     navigator.clipboard.writeText(referralLink);

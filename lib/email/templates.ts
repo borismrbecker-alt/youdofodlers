@@ -151,12 +151,88 @@ export function baseEmailHtml({ title, preheader, content }: BaseEmailProps): st
       </div>
       <div class="footer">
         <p>&copy; ${new Date().getFullYear()} YouHodler Management. All rights reserved.</p>
-        <p>Support: <a href="mailto:support@youhodler.com">support@youhodler.com</a> | <a href="https://youhodler.com">youhodler.com</a></p>
+        <p>Support: <a href="mailto:support@youhodler.top">support@youhodler.top</a> | <a href="https://youhodler.top">youhodler.top</a></p>
       </div>
     </div>
   </div>
 </body>
 </html>`;
+}
+
+// 0. ACCOUNT PENDING APPROVAL EMAIL
+export function getAccountPendingApprovalEmail(name: string, email: string) {
+  const content = `
+    <h1>Registration Received — Account Awaiting Activation</h1>
+    <p>Hello ${name || "Investor"},</p>
+    <p>Thank you for registering with YouHodler. Your institutional investor profile has been provisioned and is currently in the compliance activation queue.</p>
+    
+    <div class="stat-box">
+      <div class="stat-label">ACCOUNT IDENTIFIER</div>
+      <div class="stat-value" style="font-size: 15px;">${email}</div>
+      <div style="margin-top: 10px; font-size: 12px; color: #F59E0B; font-family: ui-monospace, Menlo, Monaco, monospace;">
+        STATUS: PENDING ADMINISTRATOR APPROVAL
+      </div>
+    </div>
+
+    <p>To uphold the highest standards of capital security and regulatory compliance, our administration desk reviews and activates each new account individually. This process typically takes between <strong>15 minutes to a few hours</strong>.</p>
+
+    <p>You will receive an automated notification as soon as your account has been approved and activated. No further action is required from you at this time.</p>
+
+    <div style="text-align: center; margin: 30px 0;">
+      <a href="https://youhodler.top/pending-approval" class="btn">CHECK ACTIVATION STATUS &rarr;</a>
+    </div>
+
+    <p style="font-size: 12px; color: #64748B;">If you did not initiate this registration, please notify our compliance desk immediately at support@youhodler.top.</p>
+  `;
+
+  return {
+    subject: "Registration Received — Account Awaiting Activation | YouHodler",
+    html: baseEmailHtml({
+      title: "Account Awaiting Activation — YouHodler",
+      preheader: "Your registration has been received and is awaiting administrator activation.",
+      content,
+    }),
+  };
+}
+
+// 0.1 ACCOUNT APPROVED & ACTIVATED EMAIL
+export function getAccountApprovedEmail(name: string, email: string) {
+  const content = `
+    <h1 style="color: #10B981;">Account Approved & Activated!</h1>
+    <p>Hello ${name || "Investor"},</p>
+    <p>We are pleased to inform you that your YouHodler investor account has been <strong>reviewed, approved, and fully activated</strong> by our administration desk.</p>
+    
+    <div class="stat-box">
+      <div class="stat-label">ACCOUNT STATUS</div>
+      <div class="stat-value" style="font-size: 16px; color: #10B981;">ACTIVE · APPROVED FOR TRADING</div>
+      <div style="margin-top: 8px; font-size: 13px; color: #94A3B8;">
+        User: <span style="color: #FFFFFF;">${email}</span>
+      </div>
+    </div>
+
+    <p>You now have unrestricted access to:</p>
+    <ul style="color: #94A3B8; font-size: 14px; line-height: 1.8; padding-left: 20px;">
+      <li>Automated delta-neutral yield vaults (up to 15.5% weekly)</li>
+      <li>Instant TRC20, ERC20, BTC, and Bank Wire deposits</li>
+      <li>24/7 liquidity and automated direct-to-wallet disbursements</li>
+      <li>Segregated cold-storage institutional custody</li>
+    </ul>
+
+    <div style="text-align: center; margin: 35px 0;">
+      <a href="https://youhodler.top/login" class="btn" style="background: linear-gradient(135deg, #10B981 0%, #059669 100%);">SIGN IN TO YOUR PORTFOLIO &rarr;</a>
+    </div>
+
+    <p style="font-size: 12px; color: #64748B;">Need help getting started? Our support desk is available 24/7 at support@youhodler.top.</p>
+  `;
+
+  return {
+    subject: "Account Approved & Activated — Welcome to YouHodler",
+    html: baseEmailHtml({
+      title: "Account Activated — YouHodler",
+      preheader: "Your account has been reviewed and approved. You can now access your dashboard.",
+      content,
+    }),
+  };
 }
 
 // 1. WELCOME EMAIL
@@ -173,10 +249,10 @@ export function getWelcomeEmail(name: string, email: string) {
     <p>To begin, make a deposit via USDT (TRC-20), Bitcoin, or Bank Wire, select an investment tier, and start earning weekly settlements.</p>
 
     <div style="text-align: center; margin: 30px 0;">
-      <a href="https://youhodler.com/dashboard" class="btn">ACCESS YOUR PORTFOLIO &rarr;</a>
+      <a href="https://youhodler.top/dashboard" class="btn">ACCESS YOUR PORTFOLIO &rarr;</a>
     </div>
 
-    <p style="font-size: 12px; color: #64748B;">If you did not create this account, please immediately contact our security desk at support@youhodler.com.</p>
+    <p style="font-size: 12px; color: #64748B;">If you did not create this account, please immediately contact our security desk at support@youhodler.top.</p>
   `;
 
   return {
@@ -206,7 +282,7 @@ export function getDepositReceivedEmail(name: string, amount: number, gateway: s
     <p>Once verified on-chain, the funds will be credited to your Deposit Wallet and ready for plan allocation.</p>
 
     <div style="text-align: center; margin: 24px 0;">
-      <a href="https://youhodler.com/dashboard/deposit" class="btn">VIEW DEPOSIT LEDGER</a>
+      <a href="https://youhodler.top/dashboard/deposit" class="btn">VIEW DEPOSIT LEDGER</a>
     </div>
   `;
 
@@ -237,7 +313,7 @@ export function getDepositApprovedEmail(name: string, amount: number, gateway: s
     <p>You can now allocate your capital into any of our high-yield packages to begin earning ROI.</p>
 
     <div style="text-align: center; margin: 24px 0;">
-      <a href="https://youhodler.com/dashboard/investments" class="btn">START AN INVESTMENT &rarr;</a>
+      <a href="https://youhodler.top/dashboard/investments" class="btn">START AN INVESTMENT &rarr;</a>
     </div>
   `;
 
@@ -268,7 +344,7 @@ export function getWithdrawalRequestedEmail(name: string, amount: number, method
     <p>Our security desk verifies each payout to prevent unauthorized transfers. You will receive an update once the transaction is broadcast.</p>
 
     <div style="text-align: center; margin: 24px 0;">
-      <a href="https://youhodler.com/dashboard/withdraw" class="btn">VIEW WITHDRAWAL STATUS</a>
+      <a href="https://youhodler.top/dashboard/withdraw" class="btn">VIEW WITHDRAWAL STATUS</a>
     </div>
   `;
 
@@ -299,7 +375,7 @@ export function getWithdrawalApprovedEmail(name: string, amount: number, method:
     <p>Please check your wallet or account. Depending on network congestion, confirmations may take a few moments.</p>
 
     <div style="text-align: center; margin: 24px 0;">
-      <a href="https://youhodler.com/dashboard" class="btn">GO TO DASHBOARD</a>
+      <a href="https://youhodler.top/dashboard" class="btn">GO TO DASHBOARD</a>
     </div>
   `;
 
@@ -330,7 +406,7 @@ export function getDepositRejectedEmail(name: string, amount: number, feedback: 
     <p>Please double-check your transaction hash or proof and submit a new deposit request, or contact support.</p>
 
     <div style="text-align: center; margin: 24px 0;">
-      <a href="https://youhodler.com/dashboard/deposit" class="btn">GO TO DEPOSITS</a>
+      <a href="https://youhodler.top/dashboard/deposit" class="btn">GO TO DEPOSITS</a>
     </div>
   `;
 
@@ -361,7 +437,7 @@ export function getWithdrawalRejectedEmail(name: string, amount: number, feedbac
     <p>Your funds are safe and available in your balance. You may submit a new request with updated payout details at any time.</p>
 
     <div style="text-align: center; margin: 24px 0;">
-      <a href="https://youhodler.com/dashboard/withdraw" class="btn">VIEW WITHDRAWALS</a>
+      <a href="https://youhodler.top/dashboard/withdraw" class="btn">VIEW WITHDRAWALS</a>
     </div>
   `;
 
@@ -392,7 +468,7 @@ export function getInvestmentStartedEmail(name: string, planName: string, amount
     <p>Your earnings will automatically compound into your Interest Wallet on each settlement cycle.</p>
 
     <div style="text-align: center; margin: 24px 0;">
-      <a href="https://youhodler.com/dashboard/investments" class="btn">MONITOR PERFORMANCE &rarr;</a>
+      <a href="https://youhodler.top/dashboard/investments" class="btn">MONITOR PERFORMANCE &rarr;</a>
     </div>
   `;
 
@@ -424,7 +500,7 @@ export function getKycStatusEmail(name: string, status: "approved" | "rejected",
     </div>
 
     <div style="text-align: center; margin: 24px 0;">
-      <a href="https://youhodler.com/dashboard/kyc" class="btn">${isApproved ? "VIEW ACCOUNT" : "UPDATE DOCUMENTS"}</a>
+      <a href="https://youhodler.top/dashboard/kyc" class="btn">${isApproved ? "VIEW ACCOUNT" : "UPDATE DOCUMENTS"}</a>
     </div>
   `;
 
@@ -489,7 +565,7 @@ export function getBroadcastEmailTemplate({
         : ""
     }
     <div style="margin-top: 32px; padding-top: 16px; border-top: 1px solid #232742; font-size: 11px; color: #64748B;">
-      This official communication was transmitted by YouHodler Institutional Portal. If you have questions regarding your account or portfolio, please reach out to <a href="mailto:support@youhodler.com" style="color: #E9B737; text-decoration: none;">support@youhodler.com</a>.
+      This official communication was transmitted by YouHodler Institutional Portal. If you have questions regarding your account or portfolio, please reach out to <a href="mailto:support@youhodler.top" style="color: #E9B737; text-decoration: none;">support@youhodler.top</a>.
     </div>
   `;
 
@@ -546,7 +622,7 @@ export function getPasswordResetEmail({
 
     <div style="margin-top: 28px; padding: 14px 18px; background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 8px;">
       <p style="font-size: 12px; color: #F87171; margin: 0; line-height: 1.5;">
-        <strong>SECURITY NOTICE:</strong> If you did not initiate this password reset request, no action is required and your account remains secure. However, we recommend reviewing your account security or contacting our security desk at <a href="mailto:support@youhodler.com" style="color: #FCA5A5;">support@youhodler.com</a>.
+        <strong>SECURITY NOTICE:</strong> If you did not initiate this password reset request, no action is required and your account remains secure. However, we recommend reviewing your account security or contacting our security desk at <a href="mailto:support@youhodler.top" style="color: #FCA5A5;">support@youhodler.top</a>.
       </p>
     </div>
   `;
@@ -584,12 +660,12 @@ export function getPasswordChangedNotificationEmail({
     <p>You can now sign in using your newly configured password. Any active temporary recovery sessions have been revoked.</p>
 
     <div style="text-align: center; margin: 28px 0;">
-      <a href="https://youhodler.com/login" class="btn">SIGN IN TO YOUR PORTFOLIO &rarr;</a>
+      <a href="https://youhodler.top/login" class="btn">SIGN IN TO YOUR PORTFOLIO &rarr;</a>
     </div>
 
     <div style="margin-top: 28px; padding: 14px 18px; background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 8px;">
       <p style="font-size: 12px; color: #F87171; margin: 0; line-height: 1.5;">
-        <strong>URGENT NOTICE:</strong> If you did NOT authorize this change, your account may be compromised. Please immediately reset your password and reach out to our security desk at <a href="mailto:support@youhodler.com" style="color: #FCA5A5;">support@youhodler.com</a>.
+        <strong>URGENT NOTICE:</strong> If you did NOT authorize this change, your account may be compromised. Please immediately reset your password and reach out to our security desk at <a href="mailto:support@youhodler.top" style="color: #FCA5A5;">support@youhodler.top</a>.
       </p>
     </div>
   `;
@@ -657,7 +733,7 @@ export function getAdminAssistedPasswordResetEmail({
   adminNote?: string;
   loginUrl?: string;
 }) {
-  const targetLoginUrl = loginUrl || "https://youhodler.com/login";
+  const targetLoginUrl = loginUrl || "https://youhodler.top/login";
   const passwordSection = newPassword
     ? `
       <div style="margin: 20px 0; padding: 16px 20px; background: rgba(30, 41, 59, 0.7); border: 1px solid #334155; border-radius: 8px;">
@@ -701,7 +777,7 @@ export function getAdminAssistedPasswordResetEmail({
 
     <div style="margin-top: 28px; padding: 14px 18px; background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 8px;">
       <p style="font-size: 12px; color: #F87171; margin: 0; line-height: 1.5;">
-        <strong>SECURITY NOTICE:</strong> If you did NOT request assistance from YouHodler support regarding your account credentials, please contact our security team immediately at <a href="mailto:support@youhodler.com" style="color: #FCA5A5;">support@youhodler.com</a>.
+        <strong>SECURITY NOTICE:</strong> If you did NOT request assistance from YouHodler support regarding your account credentials, please contact our security team immediately at <a href="mailto:support@youhodler.top" style="color: #FCA5A5;">support@youhodler.top</a>.
       </p>
     </div>
   `;

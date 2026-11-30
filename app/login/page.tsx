@@ -48,7 +48,8 @@ function LoginForm() {
     setError(null);
     setInfoMsg(null);
 
-    const { error: authError } = await createClient().auth.signInWithPassword({
+    const supabase = createClient();
+    const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
@@ -57,6 +58,30 @@ function LoginForm() {
       setError(authError.message);
       setLoading(false);
     } else {
+      if (authData.user) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("role, status, is_banned")
+          .eq("id", authData.user.id)
+          .maybeSingle();
+
+        if (profile?.role === "admin") {
+          router.push("/admin");
+          router.refresh();
+          return;
+        }
+
+        if (
+          profile?.status === "pending_approval" ||
+          profile?.status === "pending" ||
+          profile?.is_banned
+        ) {
+          router.push("/pending-approval");
+          router.refresh();
+          return;
+        }
+      }
+
       router.push("/dashboard");
       router.refresh();
     }

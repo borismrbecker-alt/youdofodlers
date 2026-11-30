@@ -74,24 +74,25 @@ function RegisterForm() {
     if (signUpError) {
       setError(signUpError.message); setLoading(false);
     } else {
-      // Dispatch Welcome Email asynchronously via Resend
-      fetch("/api/email/notification", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type: "welcome",
-          to: email,
-          name: fullName || cleanUsername,
-        }),
-      }).catch((err) => console.warn("Failed to send welcome email:", err));
-
-      if (data.session) {
-        setSuccess("Account created! Redirecting…");
-        setTimeout(() => { router.push("/dashboard"); router.refresh(); }, 1500);
-      } else {
-        setSuccess("Registration successful! We have dispatched a confirmation email to activate your account.");
-        setLoading(false);
+      // Set status to pending_approval and dispatch activation pending email
+      const newUserId = data.user?.id;
+      if (newUserId) {
+        fetch("/api/auth/register-pending", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            userId: newUserId,
+            email,
+            fullName: fullName || cleanUsername,
+          }),
+        }).catch((err) => console.warn("Failed to set pending status & email:", err));
       }
+
+      setSuccess("Registration received! Your account is awaiting administrator review and activation. Redirecting…");
+      setTimeout(() => {
+        router.push("/pending-approval");
+        router.refresh();
+      }, 1500);
     }
   };
 

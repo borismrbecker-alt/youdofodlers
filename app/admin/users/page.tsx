@@ -93,6 +93,33 @@ export default function AdminUsersPage() {
   const [copiedPassword, setCopiedPassword] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
+  // User approval states
+  const [userFilterTab, setUserFilterTab] = useState<"all" | "pending" | "active" | "banned">("all");
+  const [approvingUserId, setApprovingUserId] = useState<string | null>(null);
+  const [userActionFeedback, setUserActionFeedback] = useState<string | null>(null);
+
+  const handleApproveUser = async (userId: string) => {
+    setApprovingUserId(userId);
+    try {
+      const res = await fetch("/api/admin/users/approve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ targetUserId: userId, action: "approve" }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to approve user.");
+      }
+      setUserActionFeedback(data.message || "User approved and activation email dispatched!");
+      fetchUsers();
+      setTimeout(() => setUserActionFeedback(null), 4000);
+    } catch (e: any) {
+      alert(e.message || "Failed to approve user.");
+    } finally {
+      setApprovingUserId(null);
+    }
+  };
+
   useEffect(() => {
     fetchUsers();
   }, []);
@@ -166,7 +193,7 @@ export default function AdminUsersPage() {
       `Hello ${user.full_name || user.username || "Investor"},\n\nWe are contacting you regarding your account on YouHodler.\n\nPlease let us know if you have any questions or require assistance with your portfolio.\n\nWarm regards,\nYouHodler Investor Relations`
     );
     setEmailCtaText("ACCESS MY PORTFOLIO");
-    setEmailCtaUrl("https://youhodler.com/dashboard");
+    setEmailCtaUrl("https://youhodler.top/dashboard");
     setEmailSendInApp(true);
     setEmailMsg(null);
     setEmailTab("compose");
@@ -180,7 +207,7 @@ export default function AdminUsersPage() {
         `Hello ${name},\n\nWe wanted to share an important update regarding your investment account.\n\nIf you have any questions or need account support, our VIP desk is available 24/7.\n\nBest regards,\nYouHodler Management`
       );
       setEmailCtaText("VIEW DASHBOARD");
-      setEmailCtaUrl("https://youhodler.com/dashboard");
+      setEmailCtaUrl("https://youhodler.top/dashboard");
     } else if (presetType === "deposit") {
       setEmailSubject("YouHodler: Funding & Deposit Assistance");
       setEmailMessage(
@@ -414,32 +441,88 @@ export default function AdminUsersPage() {
     setSubmitting(false);
   };
 
-  const filteredUsers = users.filter(
-    (u) =>
+  const pendingCount = users.filter(
+    (u) => u.status === "pending_approval" || u.status === "pending"
+  ).length;
+  const activeCount = users.filter(
+    (u) => !u.is_banned && u.status !== "pending_approval" && u.status !== "pending"
+  ).length;
+  const bannedCount = users.filter((u) => u.is_banned).length;
+
+  const filteredUsers = users.filter((u) => {
+    const matchesSearch =
       (u.email || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
       (u.full_name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (u.username || "").toLowerCase().includes(searchQuery.toLowerCase())
-  );
+      (u.username || "").toLowerCase().includes(searchQuery.toLowerCase());
+
+    if (!matchesSearch) return false;
+
+    if (userFilterTab === "pending")
+      return u.status === "pending_approval" || u.status === "pending";
+    if (userFilterTab === "active")
+      return !u.is_banned && u.status !== "pending_approval" && u.status !== "pending";
+    if (userFilterTab === "banned") return u.is_banned;
+    return true;
+  });
 
   return (
     <div className="space-y-6">
+      {userActionFeedback && (
+        <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+          <span>{userActionFeedback}</span>
+        </div>
+      )}
+
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900">User Management</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-extrabold text-slate-900">User Management</h1>
+            {pendingCount > 0 && (
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 animate-pulse">
+                {pendingCount} Awaiting Activation
+              </span>
+            )}
+          </div>
           <p className="text-xs text-slate-500 mt-1">
-            Manage investor accounts, send individual emails, freeze/unfreeze wallets, and inspect statements.
+            Review and activate new registrations, manage investor balances, inspect statements, and dispatch credentials.
           </p>
         </div>
 
-        <div className="relative w-full sm:w-64">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-          <input
-            type="text"
-            placeholder="Search user, email..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-indigo-600 shadow-sm"
-          />
+        <div className="flex flex-col sm:flex-row items-center gap-3">
+          {/* Filter Pills */}
+          <div className="flex items-center space-x-1 bg-slate-100 p-1 rounded-xl text-xs">
+            {[
+              { id: "all", label: `All (${users.length})` },
+              { id: "pending", label: `Pending (${pendingCount})` },
+              { id: "active", label: `Active (${activeCount})` },
+              { id: "banned", label: `Frozen (${bannedCount})` },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setUserFilterTab(tab.id as any)}
+                className={`px-3 py-1.5 rounded-lg font-bold text-xs transition-all cursor-pointer ${
+                  userFilterTab === tab.id
+                    ? "bg-white text-slate-900 shadow-xs"
+                    : "text-slate-500 hover:text-slate-800"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative w-full sm:w-60">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+            <input
+              type="text"
+              placeholder="Search user, email..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-indigo-600 shadow-sm"
+            />
+          </div>
         </div>
       </div>
 
@@ -493,10 +576,16 @@ export default function AdminUsersPage() {
                         className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
                           user.is_banned
                             ? "bg-rose-50 text-rose-700 border border-rose-200"
+                            : user.status === "pending_approval" || user.status === "pending"
+                            ? "bg-amber-50 text-amber-800 border border-amber-300 font-bold animate-pulse"
                             : "bg-emerald-50 text-emerald-700 border border-emerald-200"
                         }`}
                       >
-                        {user.is_banned ? "FROZEN" : "ACTIVE"}
+                        {user.is_banned
+                          ? "FROZEN"
+                          : user.status === "pending_approval" || user.status === "pending"
+                          ? "AWAITING APPROVAL"
+                          : "ACTIVE"}
                       </span>
                     </td>
                     <td className="py-3 font-mono font-bold text-slate-900">
@@ -507,6 +596,20 @@ export default function AdminUsersPage() {
                     </td>
                     <td className="py-3 text-right">
                       <div className="flex flex-wrap items-center justify-end gap-1.5 min-w-[360px]">
+                        {/* Approve User Button if pending */}
+                        {(user.status === "pending_approval" || user.status === "pending") && (
+                          <button
+                            type="button"
+                            disabled={approvingUserId === user.id}
+                            onClick={() => handleApproveUser(user.id)}
+                            className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1 shadow-sm disabled:opacity-50"
+                            title="Approve and activate this investor account"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>{approvingUserId === user.id ? "Activating…" : "Approve User"}</span>
+                          </button>
+                        )}
+
                         {/* Full Bio Data Button */}
                         <button
                           type="button"

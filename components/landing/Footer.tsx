@@ -34,7 +34,7 @@ const CORPORATE_ENTITIES = [
 export default function Footer() {
   const { t } = useLanguage();
   const [cms, setCms] = useState({
-    support_email: "support@youhodler.com",
+    support_email: "support@youhodler.top",
     support_phone: "+1 (800) 555-0100",
     support_address: "Avenue du Théâtre 7, 1005 Lausanne, Switzerland",
     telegram_handle: "@youhodler_official",

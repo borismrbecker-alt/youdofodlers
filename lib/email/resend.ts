@@ -4,7 +4,7 @@ const resendApiKey = process.env.RESEND_API_KEY;
 export const resend = resendApiKey ? new Resend(resendApiKey) : null;
 
 export const DEFAULT_FROM_EMAIL =
-  process.env.EMAIL_FROM || "YouHodler <support@youhodler.com>";
+  process.env.EMAIL_FROM || "YouHodler <support@youhodler.top>";
 
 export interface SendEmailOptions {
   to: string | string[];
@@ -30,17 +30,29 @@ export async function sendEmail({
   }
 
   try {
-    const { data, error } = await resend.emails.send({
-      from,
-      to,
-      subject,
-      html,
-      text,
+    const toArray = Array.isArray(to) ? to : [to];
+    
+    // Direct robust REST call to Resend API
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${resendApiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from,
+        to: toArray,
+        subject,
+        html,
+        text,
+      }),
     });
 
-    if (error) {
-      console.error("[Resend] Failed to send email:", error);
-      return { success: false, error: error.message };
+    const data = await response.json();
+
+    if (!response.ok) {
+      console.error("[Resend] API Error:", data);
+      return { success: false, error: data?.message || "Failed to send email via Resend" };
     }
 
     console.log("[Resend] Email delivered successfully:", data?.id);
