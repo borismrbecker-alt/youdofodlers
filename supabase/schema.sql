@@ -1,5 +1,5 @@
 -- ==============================================================================
--- PANTERA CAPITAL INVESTMENT PLATFORM - UNIFIED DATABASE SCHEMA (schema.sql)
+-- YOUHODLER INVESTMENT PLATFORM - UNIFIED DATABASE SCHEMA (schema.sql)
 -- ==============================================================================
 -- Complete single-file production schema containing all tables, enumerations,
 -- performance indexes, atomic RPC functions, triggers, storage configurations,
@@ -95,8 +95,8 @@ CREATE TABLE IF NOT EXISTS public.profiles (
 -- SITE SETTINGS TABLE (Single row)
 CREATE TABLE IF NOT EXISTS public.site_settings (
     id INT PRIMARY KEY DEFAULT 1,
-    site_name TEXT DEFAULT 'Pantera Capital',
-    site_email TEXT DEFAULT 'support@panteracapital.io',
+    site_name TEXT DEFAULT 'YouHodler',
+    site_email TEXT DEFAULT 'support@youhodler.top',
     currency_symbol TEXT DEFAULT '$',
     currency_code TEXT DEFAULT 'USD',
     logo_url TEXT,
@@ -360,6 +360,7 @@ BEGIN
         username, 
         avatar_url, 
         role, 
+        status,
         referral_code, 
         referred_by
     )
@@ -370,6 +371,10 @@ BEGIN
         v_username,
         NEW.raw_user_meta_data->>'avatar_url',
         COALESCE((NEW.raw_user_meta_data->>'role')::public.user_role, 'user'::public.user_role),
+        CASE
+            WHEN COALESCE(NEW.raw_user_meta_data->>'role', 'user') = 'admin' THEN 'active'
+            ELSE COALESCE(NEW.raw_user_meta_data->>'status', 'pending_approval')
+        END,
         v_username, -- Use the username directly as their referral code
         v_referrer_id
     );
@@ -1221,10 +1226,11 @@ BEGIN
     END IF;
 END $$;
 
--- Storage Objects Policies for payout-qrcodes
+-- Storage Objects Policies for deposit-proofs, kyc-documents, and payout-qrcodes
 DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'storage' AND table_name = 'objects') THEN
+        -- payout-qrcodes
         DROP POLICY IF EXISTS "Public can view payout QR codes" ON storage.objects;
         CREATE POLICY "Public can view payout QR codes" ON storage.objects
             FOR SELECT USING (bucket_id = 'payout-qrcodes');
@@ -1240,6 +1246,28 @@ BEGIN
         DROP POLICY IF EXISTS "Users can delete own payout QR codes" ON storage.objects;
         CREATE POLICY "Users can delete own payout QR codes" ON storage.objects
             FOR DELETE USING (bucket_id = 'payout-qrcodes' AND auth.uid()::text = (storage.foldername(name))[1]);
+
+        -- deposit-proofs
+        DROP POLICY IF EXISTS "Public can view deposit proofs" ON storage.objects;
+        CREATE POLICY "Public can view deposit proofs" ON storage.objects
+            FOR SELECT USING (bucket_id = 'deposit-proofs');
+
+        DROP POLICY IF EXISTS "Authenticated users can upload deposit proofs" ON storage.objects;
+        CREATE POLICY "Authenticated users can upload deposit proofs" ON storage.objects
+            FOR INSERT WITH CHECK (bucket_id = 'deposit-proofs' AND auth.role() = 'authenticated');
+
+        -- kyc-documents
+        DROP POLICY IF EXISTS "Public can view KYC documents" ON storage.objects;
+        CREATE POLICY "Public can view KYC documents" ON storage.objects
+            FOR SELECT USING (bucket_id = 'kyc-documents');
+
+        DROP POLICY IF EXISTS "Authenticated users can upload KYC documents" ON storage.objects;
+        CREATE POLICY "Authenticated users can upload KYC documents" ON storage.objects
+            FOR INSERT WITH CHECK (bucket_id = 'kyc-documents' AND auth.role() = 'authenticated');
+
+        DROP POLICY IF EXISTS "Users can update own KYC documents" ON storage.objects;
+        CREATE POLICY "Users can update own KYC documents" ON storage.objects
+            FOR UPDATE USING (bucket_id = 'kyc-documents' AND auth.uid()::text = (storage.foldername(name))[1]);
     END IF;
 END $$;
 
@@ -1262,7 +1290,7 @@ CREATE INDEX IF NOT EXISTS idx_profiles_referred_by ON public.profiles(referred_
 
 -- Site Settings
 INSERT INTO public.site_settings (id, site_name, site_email, currency_symbol, currency_code)
-VALUES (1, 'Pantera Capital', 'support@panteracapital.io', '$', 'USD')
+VALUES (1, 'YouHodler', 'support@youhodler.top', '$', 'USD')
 ON CONFLICT (id) DO UPDATE SET
     site_name = EXCLUDED.site_name,
     site_email = EXCLUDED.site_email;
@@ -1275,7 +1303,7 @@ ON CONFLICT (id) DO NOTHING;
 -- 6 Official Pantera Investment Packages
 INSERT INTO public.investment_plans (name, badge, description, min_amount, max_amount, roi_percentage, payout_interval_hours, total_payout_periods, capital_back, is_active)
 VALUES 
-('Regular Package', 'Starter Tier', '2.5% weekly return with principal returned at maturity.', 500.00, 2000.00, 2.50, 168, 8, true, true),
+('Regular Package', 'Starter Tier', '2.5% weekly return with principal returned at maturity.', 300.00, 2000.00, 2.50, 168, 8, true, true),
 ('Silver Package', 'Growth Tier', '4.0% weekly return with multi-tier affiliate earnings.', 3000.00, 5000.00, 4.00, 168, 12, true, true),
 ('Gold Package', 'Most Popular', '6.0% weekly return with dedicated account management.', 10000.00, 20000.00, 6.00, 168, 16, true, true),
 ('VIP Package', 'High Yield', '10.0% weekly return with custom vault storage & 24/7 support.', 50000.00, 200000.00, 10.00, 168, 24, true, true),
