@@ -1,15 +1,21 @@
-name: Automatic Payout Cron Engine
+name: Keep-Alive & Automatic Payout Cron
 
 on:
   schedule:
-    # Runs automatically on GitHub servers every 5 minutes (FREE)
-    - cron: '*/5 * * * *'
+    # Runs every 10 minutes to keep Render awake (15m idle timeout) & process payouts
+    - cron: '*/10 * * * *'
   workflow_dispatch:
 
 jobs:
-  trigger-payouts:
+  keep-alive-and-payouts:
     runs-on: ubuntu-latest
+    env:
+      SITE_URL: ${{ secrets.SITE_URL || 'https://youhodler.top' }}
     steps:
+      - name: Ping Health Endpoint (Keep Render Awake)
+        run: |
+          curl -fsS --max-time 30 "$SITE_URL/api/health" || true
+
       - name: Trigger Payouts Engine API
         run: |
-          curl -s -X POST https://alpha-assets.vercel.app/api/cron/payouts || true
+          curl -fsS --max-time 30 -X POST "$SITE_URL/api/cron/payouts" || true
