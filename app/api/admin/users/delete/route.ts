@@ -28,14 +28,41 @@ export async function POST(req: Request) {
     const adminSupabase = getAdminSupabase();
 
     // Verify caller is admin
-    const { data: adminProfile } = await adminSupabase
-      .from("profiles")
-      .select("role")
-      .eq("id", adminAuthUser.id)
-      .single();
+    let isAdmin =
+      adminAuthUser.user_metadata?.role === "admin" ||
+      adminAuthUser.app_metadata?.role === "admin";
 
-    if (adminProfile?.role !== "admin") {
+    if (!isAdmin) {
+      const { data: ownProfile } = await userClient
+        .from("profiles")
+        .select("role")
+        .eq("id", adminAuthUser.id)
+        .maybeSingle();
+      if (ownProfile?.role === "admin") isAdmin = true;
+    }
+
+    if (!isAdmin && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      const { data: adminProfile } = await adminSupabase
+        .from("profiles")
+        .select("role")
+        .eq("id", adminAuthUser.id)
+        .maybeSingle();
+      if (adminProfile?.role === "admin") isAdmin = true;
+    }
+
+    if (!isAdmin) {
       return NextResponse.json({ success: false, error: "Forbidden: Admin access required." }, { status: 403 });
+    }
+
+    if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "Server configuration error: SUPABASE_SERVICE_ROLE_KEY is not set. Add your Supabase Secret Key (sb_secret_...) in Render Environment Variables.",
+        },
+        { status: 500 }
+      );
     }
 
     const { targetUserId } = await req.json();
