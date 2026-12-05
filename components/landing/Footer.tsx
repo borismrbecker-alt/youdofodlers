@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ShieldCheck, Mail, Phone, MapPin, ArrowRight, Building2 } from "lucide-react";
+import { ShieldCheck, Mail, MapPin, ArrowRight, Building2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import LanguageSelector from "@/components/common/LanguageSelector";
@@ -35,7 +35,6 @@ export default function Footer() {
   const { t } = useLanguage();
   const [cms, setCms] = useState({
     support_email: "support@youhodler.top",
-    support_phone: "+1 (800) 555-0100",
     support_address: "Avenue du Théâtre 7, 1005 Lausanne, Switzerland",
     telegram_handle: "@youhodler_official",
   });
@@ -110,10 +109,6 @@ export default function Footer() {
               <li className="flex items-center gap-2 font-normal hover:text-white transition-colors">
                 <Mail className="w-3.5 h-3.5 text-blue-400 shrink-0" />
                 <span>{cms.support_email}</span>
-              </li>
-              <li className="flex items-center gap-2 font-normal hover:text-white transition-colors">
-                <Phone className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                <span>{cms.support_phone}</span>
               </li>
               <li className="flex items-start gap-2 leading-snug">
                 <MapPin className="w-3.5 h-3.5 text-blue-400 shrink-0 mt-0.5" />
