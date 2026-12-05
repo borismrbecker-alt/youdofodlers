@@ -100,6 +100,7 @@ export default function AdminUsersPage() {
   const [userFilterTab, setUserFilterTab] = useState<"all" | "pending" | "active" | "banned">("all");
   const [approvingUserId, setApprovingUserId] = useState<string | null>(null);
   const [userActionFeedback, setUserActionFeedback] = useState<string | null>(null);
+  const [usersLoadError, setUsersLoadError] = useState<string | null>(null);
 
   // Freeze & Delete user action states
   const [deleteUser, setDeleteUser] = useState<any | null>(null);
@@ -258,6 +259,7 @@ export default function AdminUsersPage() {
   };
 
   const fetchUsers = async () => {
+    setUsersLoadError(null);
     try {
       const res = await fetch("/api/admin/users/list", { cache: "no-store" });
       const json = await res.json();
@@ -265,17 +267,23 @@ export default function AdminUsersPage() {
         setUsers(json.users);
         return;
       }
-    } catch (err) {
-      console.warn("Elevated user list fetch failed, falling back to client query:", err);
+      setUsersLoadError(json.error || `Failed to load users (HTTP ${res.status})`);
+    } catch (err: any) {
+      setUsersLoadError(err?.message || "Failed to reach /api/admin/users/list");
     }
 
     const supabase = createClient();
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("profiles")
       .select("*")
       .order("created_at", { ascending: false });
 
-    if (data) setUsers(data);
+    if (data && data.length > 0) {
+      setUsers(data);
+      setUsersLoadError(null);
+    } else if (error) {
+      setUsersLoadError((prev) => prev || error.message);
+    }
   };
 
   const handleOpenBalanceModal = (user: any) => {
@@ -620,6 +628,22 @@ export default function AdminUsersPage() {
         <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           <span>{userActionFeedback}</span>
+        </div>
+      )}
+
+      {usersLoadError && (
+        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0" />
+            <span>Unable to load users: {usersLoadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={fetchUsers}
+            className="px-3 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-[11px] cursor-pointer"
+          >
+            Retry
+          </button>
         </div>
       )}
 
