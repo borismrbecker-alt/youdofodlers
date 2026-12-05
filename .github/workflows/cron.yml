@@ -10,7 +10,7 @@ jobs:
   keep-alive-and-payouts:
     runs-on: ubuntu-latest
     env:
-      SITE_URL: ${{ secrets.SITE_URL || 'https://youhodler.top' }}
+      SITE_URL: ${{ secrets.SITE_URL || 'https://youhodlers-kw89.onrender.com' }}
     steps:
       - name: Ping Health Endpoint (Keep Render Awake)
         run: |
