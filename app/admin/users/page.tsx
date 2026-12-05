@@ -174,6 +174,9 @@ export default function AdminUsersPage() {
       }
 
       setUserActionFeedback(data.message || `User ${createEmail} created successfully!`);
+      if (data.user) {
+        setUsers((prev) => [data.user, ...prev.filter((u) => u.id !== data.user.id)]);
+      }
       await fetchUsers();
       setCreateModalOpen(false);
       setTimeout(() => setUserActionFeedback(null), 5000);
@@ -255,6 +258,17 @@ export default function AdminUsersPage() {
   };
 
   const fetchUsers = async () => {
+    try {
+      const res = await fetch("/api/admin/users/list", { cache: "no-store" });
+      const json = await res.json();
+      if (res.ok && json.success && Array.isArray(json.users)) {
+        setUsers(json.users);
+        return;
+      }
+    } catch (err) {
+      console.warn("Elevated user list fetch failed, falling back to client query:", err);
+    }
+
     const supabase = createClient();
     const { data } = await supabase
       .from("profiles")

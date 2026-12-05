@@ -132,27 +132,43 @@ export async function POST(req: Request) {
       status,
       referral_code: cleanUsername,
       deposit_wallet: initialDepositBalance,
+      interest_wallet: 0,
       updated_at: new Date().toISOString(),
     };
 
-    const { error: upsertErr } = await adminSupabase
+    let savedProfile: any = null;
+    const { data: upsertedProfile, error: upsertErr } = await adminSupabase
       .from("profiles")
-      .upsert(profilePayload, { onConflict: "id" });
+      .upsert(profilePayload, { onConflict: "id" })
+      .select("*")
+      .single();
 
     if (upsertErr) {
       console.warn("Profile upsert warning during admin user create:", upsertErr.message);
-      // Fallback update without username/referral_code if there was a unique username clash
-      await adminSupabase
+      // Fallback update if username/referral_code collided with an existing user
+      const fallbackUsername = `${cleanUsername}_${Math.floor(1000 + Math.random() * 9000)}`;
+      const { data: fallbackProfile, error: fallbackErr } = await adminSupabase
         .from("profiles")
-        .update({
-          full_name: fullName || cleanUsername,
-          phone: phone || null,
-          role,
-          status,
-          deposit_wallet: initialDepositBalance,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", newUserId);
+        .upsert(
+          {
+            ...profilePayload,
+            username: fallbackUsername,
+            referral_code: fallbackUsername,
+          },
+          { onConflict: "id" }
+        )
+        .select("*")
+        .single();
+
+      if (fallbackErr) {
+        return NextResponse.json(
+          { success: false, error: `Auth user created, but saving profile failed: ${fallbackErr.message}` },
+          { status: 500 }
+        );
+      }
+      savedProfile = fallbackProfile;
+    } else {
+      savedProfile = upsertedProfile;
     }
 
     // 3. Log initial funding transaction if an initial deposit balance was provided
@@ -208,14 +224,16 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       success: true,
-      user: {
+      user: savedProfile || {
         id: newUserId,
         email,
         full_name: fullName || cleanUsername,
         username: cleanUsername,
+        phone: phone || null,
         role,
         status,
         deposit_wallet: initialDepositBalance,
+        interest_wallet: 0,
       },
       emailDispatched,
       message: `Account for ${email} created successfully!${emailDispatched ? " Welcome email dispatched." : ""}`,
