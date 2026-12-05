@@ -40,8 +40,12 @@ export async function POST(req: Request) {
 
     // 3. Dispatch an alert to admin
     try {
+      const adminAlertEmail =
+        process.env.ADMIN_EMAIL || process.env.SMTP_USER || "support@youhodler.top";
+      const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://youhodler.top";
+
       await sendEmail({
-        to: "support@youhodler.top",
+        to: adminAlertEmail,
         subject: `[Admin Alert] New Investor Registered Awaiting Activation: ${email}`,
         html: `
           <h2>New Registration Awaiting Review</h2>
@@ -52,7 +56,7 @@ export async function POST(req: Request) {
             <li><strong>User ID:</strong> ${userId}</li>
             <li><strong>Timestamp:</strong> ${new Date().toISOString()}</li>
           </ul>
-          <p><a href="https://youhodler.top/admin/users" style="display: inline-block; padding: 10px 20px; background: #2563EB; color: #fff; text-decoration: none; border-radius: 8px; font-weight: bold;">Review and Activate User &rarr;</a></p>
+          <p><a href="${siteUrl}/admin/users" style="display: inline-block; padding: 10px 20px; background: #2563EB; color: #fff; text-decoration: none; border-radius: 8px; font-weight: bold;">Review and Activate User &rarr;</a></p>
         `,
       });
     } catch (e) {
