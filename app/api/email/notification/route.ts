@@ -118,6 +118,67 @@ export async function POST(req: Request) {
       html: emailData.html,
     });
 
+    // Also notify the administrator on investor transaction events
+    const adminEmail = (process.env.ADMIN_EMAIL || process.env.SMTP_USER || "").trim();
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://youhodlers-kw89.onrender.com";
+
+    if (adminEmail && adminEmail.toLowerCase() !== String(to).trim().toLowerCase()) {
+      let adminSubject = "";
+      let adminHtml = "";
+
+      if (type === "deposit_received") {
+        adminSubject = `[Admin Alert] New Deposit Request: $${Number(amount || 0).toFixed(2)} (${to})`;
+        adminHtml = `
+          <h2>New Deposit Submitted</h2>
+          <p>An investor submitted a new deposit request on <strong>YouHodler</strong>.</p>
+          <ul>
+            <li><strong>Investor:</strong> ${name || "Investor"} (${to})</li>
+            <li><strong>Amount:</strong> $${Number(amount || 0).toFixed(2)}</li>
+            <li><strong>Gateway:</strong> ${gateway || "Crypto"}</li>
+            <li><strong>Transaction ID:</strong> ${trxId || "N/A"}</li>
+            <li><strong>Time:</strong> ${new Date().toISOString()}</li>
+          </ul>
+          <p><a href="${siteUrl}/admin/deposits" style="display:inline-block;padding:10px 20px;background:#2563EB;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold;">Review Deposit &rarr;</a></p>
+        `;
+      } else if (type === "withdrawal_requested") {
+        adminSubject = `[Admin Alert] New Withdrawal Request: $${Number(amount || 0).toFixed(2)} (${to})`;
+        adminHtml = `
+          <h2>New Withdrawal Request</h2>
+          <p>An investor requested a withdrawal on <strong>YouHodler</strong>.</p>
+          <ul>
+            <li><strong>Investor:</strong> ${name || "Investor"} (${to})</li>
+            <li><strong>Amount:</strong> $${Number(amount || 0).toFixed(2)}</li>
+            <li><strong>Method:</strong> ${method || "Crypto"}</li>
+            <li><strong>Destination:</strong> ${destination || "See admin panel"}</li>
+            <li><strong>Time:</strong> ${new Date().toISOString()}</li>
+          </ul>
+          <p><a href="${siteUrl}/admin/withdrawals" style="display:inline-block;padding:10px 20px;background:#2563EB;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold;">Review Withdrawal &rarr;</a></p>
+        `;
+      } else if (type === "investment_started") {
+        adminSubject = `[Admin Alert] New Investment Started: $${Number(amount || 0).toFixed(2)} (${to})`;
+        adminHtml = `
+          <h2>New Investment Allocation</h2>
+          <p>An investor activated a new investment plan on <strong>YouHodler</strong>.</p>
+          <ul>
+            <li><strong>Investor:</strong> ${name || "Investor"} (${to})</li>
+            <li><strong>Plan:</strong> ${planName || "Growth Plan"}</li>
+            <li><strong>Amount:</strong> $${Number(amount || 0).toFixed(2)}</li>
+            <li><strong>ROI:</strong> ${Number(roiPercentage || 0)}% &times; ${Number(totalPeriods || 0)} periods</li>
+            <li><strong>Time:</strong> ${new Date().toISOString()}</li>
+          </ul>
+          <p><a href="${siteUrl}/admin/investments" style="display:inline-block;padding:10px 20px;background:#2563EB;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold;">View Investments &rarr;</a></p>
+        `;
+      }
+
+      if (adminSubject && adminHtml) {
+        sendEmail({
+          to: adminEmail,
+          subject: adminSubject,
+          html: adminHtml,
+        }).catch((e) => console.warn("[Email API] Failed to send admin transaction alert:", e));
+      }
+    }
+
     return NextResponse.json(res);
   } catch (err: any) {
     console.error("[Email API] Error:", err);
