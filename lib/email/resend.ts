@@ -16,7 +16,7 @@ export interface SendEmailOptions {
   from?: string;
 }
 
-function getSmtpTransporter() {
+function createSmtpTransporter(port: number, secure: boolean) {
   const smtpUser = process.env.SMTP_USER?.trim();
   const smtpPass = process.env.SMTP_PASS?.replace(/\s+/g, "").trim();
 
@@ -25,16 +25,15 @@ function getSmtpTransporter() {
   }
 
   const host = process.env.SMTP_HOST?.trim() || "smtp.gmail.com";
-  const port = Number(process.env.SMTP_PORT || 465);
-  const secure = process.env.SMTP_SECURE ? process.env.SMTP_SECURE === "true" : port === 465;
 
   return nodemailer.createTransport({
     host,
     port,
     secure,
-    connectionTimeout: 8000,
-    greetingTimeout: 8000,
-    socketTimeout: 10000,
+    requireTLS: !secure,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 12000,
     auth: {
       user: smtpUser,
       pass: smtpPass,
@@ -127,30 +126,42 @@ export async function sendEmail({
     }
   }
 
-  // 3. SMTP Provider: Gmail / Custom SMTP (works locally & on paid hosts; Render Free Tier blocks ports 25/465/587)
+  // 3. SMTP Provider: Gmail / Custom SMTP (tries port 587 STARTTLS first, then port 465 SSL)
   const smtpUser = process.env.SMTP_USER?.trim();
-  const smtpTransporter = getSmtpTransporter();
-  if (smtpTransporter && smtpUser) {
-    try {
-      const smtpFrom =
-        from ||
-        (process.env.EMAIL_FROM && process.env.EMAIL_FROM.includes(smtpUser)
-          ? process.env.EMAIL_FROM
-          : `YouHodler <${smtpUser}>`);
+  const smtpPass = process.env.SMTP_PASS?.replace(/\s+/g, "").trim();
+  if (smtpUser && smtpPass) {
+    const smtpFrom =
+      from ||
+      (process.env.EMAIL_FROM && process.env.EMAIL_FROM.includes(smtpUser)
+        ? process.env.EMAIL_FROM
+        : `YouHodler <${smtpUser}>`);
 
-      const info = await smtpTransporter.sendMail({
-        from: smtpFrom,
-        to: toArray.join(", "),
-        subject,
-        html,
-        text,
-      });
+    const customPort = process.env.SMTP_PORT ? Number(process.env.SMTP_PORT) : null;
+    const attempts = customPort
+      ? [{ port: customPort, secure: process.env.SMTP_SECURE ? process.env.SMTP_SECURE === "true" : customPort === 465 }]
+      : [
+          { port: 587, secure: false },
+          { port: 465, secure: true },
+        ];
 
-      console.log("[SMTP] Email delivered successfully:", info.messageId);
-      return { success: true, provider: "smtp", data: { id: info.messageId } };
-    } catch (err: any) {
-      console.error("[SMTP] Error sending email:", err?.message || err);
-      errors.push(`SMTP: ${err?.message || "connection failed"}`);
+    for (const attempt of attempts) {
+      const transporter = createSmtpTransporter(attempt.port, attempt.secure);
+      if (!transporter) break;
+      try {
+        const info = await transporter.sendMail({
+          from: smtpFrom,
+          to: toArray.join(", "),
+          subject,
+          html,
+          text,
+        });
+
+        console.log(`[SMTP:${attempt.port}] Email delivered successfully:`, info.messageId);
+        return { success: true, provider: `smtp:${attempt.port}`, data: { id: info.messageId } };
+      } catch (err: any) {
+        console.error(`[SMTP:${attempt.port}] Error sending email:`, err?.message || err);
+        errors.push(`SMTP(${attempt.port}): ${err?.message || "connection failed"}`);
+      }
     }
   }
 
