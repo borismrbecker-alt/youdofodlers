@@ -14,6 +14,7 @@ import { createClient } from "@/lib/supabase/client";
 
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import LanguageSelector from "@/components/common/LanguageSelector";
+import YouHodlerLogo from "@/components/common/YouHodlerLogo";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname  = usePathname();
@@ -192,12 +193,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <Globe className="w-3.5 h-3.5 text-zinc-900" />
             <span>Site</span>
           </Link>
-          <div className="w-7 h-7 rounded-lg bg-[#15182B] flex items-center justify-center">
-            <ShieldAlert className="w-3.5 h-3.5 text-[#E9B737]" />
-          </div>
-          <span className="text-[14px] font-bold text-zinc-900 tracking-tight">
-            YouHodler<span className="text-[#E9B737]">.</span> <span className="text-zinc-400 font-normal">Admin</span>
-          </span>
+          <Link href="/admin" className="inline-flex items-center gap-2">
+            <YouHodlerLogo size="sm" variant="light" />
+          </Link>
         </div>
         <div className="flex items-center gap-2">
           <LanguageSelector variant="compact" />
@@ -216,18 +214,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         ${mobileOpen ? "translate-x-0 shadow-xl" : "-translate-x-full"}
       `}>
         {/* Logo Header (Visible on Desktop & Mobile Drawer) */}
-        <div className="flex items-center justify-between px-5 h-14 border-b border-zinc-200 flex-shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#15182B] flex items-center justify-center">
-              <ShieldAlert className="w-4 h-4 text-[#E9B737]" />
-            </div>
-            <div>
-              <div className="text-[15px] font-bold text-zinc-950 tracking-tight leading-none font-display">
-                YOUHODLER<span className="text-[#E9B737]">.</span>
-              </div>
-              <div className="text-[10px] text-zinc-500 font-mono mt-0.5">{t.admin.adminControlPanel}</div>
-            </div>
-          </div>
+        <div className="flex items-center justify-between px-4 h-16 border-b border-zinc-200 flex-shrink-0">
+          <Link href="/admin" className="flex items-center gap-2.5">
+            <YouHodlerLogo size="sm" variant="light" />
+          </Link>
           <button onClick={() => setMobileOpen(false)} className="md:hidden p-1 text-zinc-400 hover:text-zinc-700">
             <X className="w-5 h-5" />
           </button>
