@@ -3,6 +3,7 @@
 export const dynamic = "force-dynamic";
 
 import { useEffect, useState } from "react";
+import { getSiteUrl } from "@/lib/site-url";
 import {
   Users,
   Search,
@@ -73,8 +74,9 @@ export default function AdminUsersPage() {
   const [emailUser, setEmailUser] = useState<any | null>(null);
   const [emailSubject, setEmailSubject] = useState("");
   const [emailMessage, setEmailMessage] = useState("");
+  const siteUrl = getSiteUrl();
   const [emailCtaText, setEmailCtaText] = useState("");
-  const [emailCtaUrl, setEmailCtaUrl] = useState("https://youhodler.com/dashboard");
+  const [emailCtaUrl, setEmailCtaUrl] = useState(`${siteUrl}/dashboard`);
   const [emailSendInApp, setEmailSendInApp] = useState(true);
   const [emailSubmitting, setEmailSubmitting] = useState(false);
   const [emailMsg, setEmailMsg] = useState<{ text: string; type: "success" | "error" } | null>(null);
@@ -301,7 +303,7 @@ export default function AdminUsersPage() {
       `Hello ${user.full_name || user.username || "Investor"},\n\nWe are contacting you regarding your account on YouHodler.\n\nPlease let us know if you have any questions or require assistance with your portfolio.\n\nWarm regards,\nYouHodler Investor Relations`
     );
     setEmailCtaText("ACCESS MY PORTFOLIO");
-    setEmailCtaUrl("https://youhodler.top/dashboard");
+    setEmailCtaUrl(`${siteUrl}/dashboard`);
     setEmailSendInApp(true);
     setEmailMsg(null);
     setEmailTab("compose");
@@ -315,28 +317,28 @@ export default function AdminUsersPage() {
         `Hello ${name},\n\nWe wanted to share an important update regarding your investment account.\n\nIf you have any questions or need account support, our VIP desk is available 24/7.\n\nBest regards,\nYouHodler Management`
       );
       setEmailCtaText("VIEW DASHBOARD");
-      setEmailCtaUrl("https://youhodler.top/dashboard");
+      setEmailCtaUrl(`${siteUrl}/dashboard`);
     } else if (presetType === "deposit") {
       setEmailSubject("YouHodler: Funding & Deposit Assistance");
       setEmailMessage(
         `Hello ${name},\n\nWe noticed you are exploring funding options for your YouHodler portfolio.\n\nOur institutional gateways support crypto deposits with fast confirmation. If you need any manual payment assistance or custom routing, please reply to this email.\n\nSincerely,\nTreasury & Payments Desk`
       );
       setEmailCtaText("DEPOSIT FUNDS NOW");
-      setEmailCtaUrl("https://youhodler.com/dashboard/deposit");
+      setEmailCtaUrl(`${siteUrl}/dashboard/deposit`);
     } else if (presetType === "kyc") {
       setEmailSubject("YouHodler: Identity Verification (KYC) Notice");
       setEmailMessage(
         `Hello ${name},\n\nTo ensure regulatory compliance and secure high-volume withdrawals on your account, please complete your identity verification.\n\nYou can submit your valid passport or national ID directly in your investor portal.\n\nThank you,\nCompliance Team`
       );
       setEmailCtaText("COMPLETE KYC VERIFICATION");
-      setEmailCtaUrl("https://youhodler.com/dashboard/kyc");
+      setEmailCtaUrl(`${siteUrl}/dashboard/kyc`);
     } else if (presetType === "vip") {
       setEmailSubject("YouHodler: Invitation to Private Staking Tier");
       setEmailMessage(
         `Hello ${name},\n\nCongratulations! Based on your account standing, you are eligible for our high-yield Private Tier investment allocations.\n\nEnjoy preferential settlement intervals and priority capital routing.\n\nCordially,\nVIP Asset Management`
       );
       setEmailCtaText("EXPLORE INVESTMENT TIERS");
-      setEmailCtaUrl("https://youhodler.com/dashboard/investments");
+      setEmailCtaUrl(`${siteUrl}/dashboard/investments`);
     }
   };
 
@@ -1195,7 +1197,7 @@ export default function AdminUsersPage() {
                       <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1">
                         <span className="text-[10px] font-bold text-slate-400 uppercase block">Referral Signup URL</span>
                         <div className="font-mono text-[11px] text-slate-700 bg-white p-2 rounded-lg border border-slate-200 select-all">
-                          https://youhodler.com/register?ref={bioUser.username || bioUser.referral_code}
+                          {siteUrl}/register?ref={bioUser.username || bioUser.referral_code}
                         </div>
                       </div>
                     </div>
@@ -1545,7 +1547,7 @@ export default function AdminUsersPage() {
                         type="url"
                         value={emailCtaUrl}
                         onChange={(e) => setEmailCtaUrl(e.target.value)}
-                        placeholder="https://youhodler.com/dashboard"
+                        placeholder={`${siteUrl}/dashboard`}
                         className="w-full bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-600 font-mono text-[11px]"
                       />
                     </div>

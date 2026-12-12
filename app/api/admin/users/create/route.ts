@@ -3,6 +3,7 @@ import { getAdminSupabase } from "@/lib/supabase/admin";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { sendEmail } from "@/lib/email/resend";
+import { getSiteUrl } from "@/lib/site-url";
 
 export async function POST(req: Request) {
   try {
@@ -191,7 +192,7 @@ export async function POST(req: Request) {
     let emailDispatched = false;
     if (sendWelcomeEmail) {
       try {
-        const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://youhodler.top";
+        const siteUrl = getSiteUrl();
         await sendEmail({
           to: email,
           subject: "Welcome to YouHodler — Your Account Has Been Created",

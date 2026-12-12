@@ -11,6 +11,7 @@ import InvestmentDetailsModal from "@/components/dashboard/InvestmentDetailsModa
 import { Copy, Check, Sparkles, RefreshCw, X, CheckCircle2, AlertCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { getSiteUrl } from "@/lib/site-url";
 
 interface UserProfile {
   id: string;
@@ -199,7 +200,7 @@ export default function DashboardPage() {
 
   const referralLink = typeof window !== "undefined"
     ? `${window.location.origin}/register?ref=${profile?.referral_code || "ALPHA789"}`
-    : `https://youhodler.top/register?ref=${profile?.referral_code || "ALPHA789"}`;
+    : `${getSiteUrl()}/register?ref=${profile?.referral_code || "ALPHA789"}`;
 
   const copyReferral = () => {
     navigator.clipboard.writeText(referralLink);

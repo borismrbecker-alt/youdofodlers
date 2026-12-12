@@ -3,6 +3,7 @@
 export const dynamic = "force-dynamic";
 
 import { useEffect, useState } from "react";
+import { getSiteUrl } from "@/lib/site-url";
 import {
   TrendingUp,
   Search,
@@ -110,7 +111,7 @@ export default function AdminInvestmentsPage() {
           subject: emailSubject.trim(),
           message: emailMessage.trim(),
           ctaText: "VIEW PORTFOLIO",
-          ctaUrl: "https://youhodler.com/dashboard/investments",
+          ctaUrl: `${getSiteUrl()}/dashboard/investments`,
           sendInAppNotification: true,
         }),
       });

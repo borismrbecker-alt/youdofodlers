@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email/resend";
 import { getResendVerificationEmail } from "@/lib/email/templates";
+import { getSiteUrl } from "@/lib/site-url";
 
 export async function POST(req: Request) {
   try {
@@ -16,10 +17,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const origin =
-      req.headers.get("origin") ||
-      process.env.NEXT_PUBLIC_SITE_URL ||
-      "https://youhodler.com";
+    const origin = req.headers.get("origin") || getSiteUrl();
 
     const redirectTo = `${origin}/auth/callback?next=/dashboard`;
     const supabaseAdmin = getAdminSupabase();

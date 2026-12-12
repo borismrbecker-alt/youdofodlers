@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminSupabase } from "@/lib/supabase/admin";
+import { getSiteUrl } from "@/lib/site-url";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import { sendEmail } from "@/lib/email/resend";
 import { getAdminAssistedPasswordResetEmail } from "@/lib/email/templates";
@@ -68,10 +69,7 @@ export async function POST(req: Request) {
     const userName =
       targetProfile.full_name || targetProfile.username || "Investor";
 
-    const origin =
-      req.headers.get("origin") ||
-      process.env.NEXT_PUBLIC_SITE_URL ||
-      "https://youhodler.com";
+    const origin = req.headers.get("origin") || getSiteUrl();
 
     // ── Action: Generate Password Reset Recovery Link ──
     if (action === "generate_reset_link") {

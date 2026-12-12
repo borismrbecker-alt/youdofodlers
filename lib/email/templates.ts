@@ -1,4 +1,5 @@
 // Email layout and notification templates for YouHodler
+import { getSiteUrl } from "@/lib/site-url";
 
 interface BaseEmailProps {
   title: string;
@@ -7,6 +8,8 @@ interface BaseEmailProps {
 }
 
 export function baseEmailHtml({ title, preheader, content }: BaseEmailProps): string {
+  const siteUrl = getSiteUrl();
+  const siteHost = siteUrl.replace(/^https?:\/\//, "");
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -151,7 +154,7 @@ export function baseEmailHtml({ title, preheader, content }: BaseEmailProps): st
       </div>
       <div class="footer">
         <p>&copy; ${new Date().getFullYear()} YouHodler Management. All rights reserved.</p>
-        <p>Support: <a href="mailto:support@youhodler.top">support@youhodler.top</a> | <a href="https://youhodler.top">youhodler.top</a></p>
+        <p>Support: <a href="mailto:support@youhodler.top">support@youhodler.top</a> | <a href="${siteUrl}">${siteHost}</a></p>
       </div>
     </div>
   </div>
@@ -179,7 +182,7 @@ export function getAccountPendingApprovalEmail(name: string, email: string) {
     <p>You will receive an automated notification as soon as your account has been approved and activated. No further action is required from you at this time.</p>
 
     <div style="text-align: center; margin: 30px 0;">
-      <a href="https://youhodler.top/pending-approval" class="btn">CHECK ACTIVATION STATUS &rarr;</a>
+      <a href="${getSiteUrl()}/pending-approval" class="btn">CHECK ACTIVATION STATUS &rarr;</a>
     </div>
 
     <p style="font-size: 12px; color: #64748B;">If you did not initiate this registration, please notify our compliance desk immediately at support@youhodler.top.</p>
@@ -219,7 +222,7 @@ export function getAccountApprovedEmail(name: string, email: string) {
     </ul>
 
     <div style="text-align: center; margin: 35px 0;">
-      <a href="https://youhodler.top/login" class="btn" style="background: linear-gradient(135deg, #10B981 0%, #059669 100%);">SIGN IN TO YOUR PORTFOLIO &rarr;</a>
+      <a href="${getSiteUrl()}/login" class="btn" style="background: linear-gradient(135deg, #10B981 0%, #059669 100%);">SIGN IN TO YOUR PORTFOLIO &rarr;</a>
     </div>
 
     <p style="font-size: 12px; color: #64748B;">Need help getting started? Our support desk is available 24/7 at support@youhodler.top.</p>
@@ -249,7 +252,7 @@ export function getWelcomeEmail(name: string, email: string) {
     <p>To begin, make a deposit via USDT (TRC-20), Bitcoin, or Bank Wire, select an investment tier, and start earning weekly settlements.</p>
 
     <div style="text-align: center; margin: 30px 0;">
-      <a href="https://youhodler.top/dashboard" class="btn">ACCESS YOUR PORTFOLIO &rarr;</a>
+      <a href="${getSiteUrl()}/dashboard" class="btn">ACCESS YOUR PORTFOLIO &rarr;</a>
     </div>
 
     <p style="font-size: 12px; color: #64748B;">If you did not create this account, please immediately contact our security desk at support@youhodler.top.</p>
@@ -282,7 +285,7 @@ export function getDepositReceivedEmail(name: string, amount: number, gateway: s
     <p>Once verified on-chain, the funds will be credited to your Deposit Wallet and ready for plan allocation.</p>
 
     <div style="text-align: center; margin: 24px 0;">
-      <a href="https://youhodler.top/dashboard/deposit" class="btn">VIEW DEPOSIT LEDGER</a>
+      <a href="${getSiteUrl()}/dashboard/deposit" class="btn">VIEW DEPOSIT LEDGER</a>
     </div>
   `;
 
@@ -313,7 +316,7 @@ export function getDepositApprovedEmail(name: string, amount: number, gateway: s
     <p>You can now allocate your capital into any of our high-yield packages to begin earning ROI.</p>
 
     <div style="text-align: center; margin: 24px 0;">
-      <a href="https://youhodler.top/dashboard/investments" class="btn">START AN INVESTMENT &rarr;</a>
+      <a href="${getSiteUrl()}/dashboard/investments" class="btn">START AN INVESTMENT &rarr;</a>
     </div>
   `;
 
@@ -344,7 +347,7 @@ export function getWithdrawalRequestedEmail(name: string, amount: number, method
     <p>Our security desk verifies each payout to prevent unauthorized transfers. You will receive an update once the transaction is broadcast.</p>
 
     <div style="text-align: center; margin: 24px 0;">
-      <a href="https://youhodler.top/dashboard/withdraw" class="btn">VIEW WITHDRAWAL STATUS</a>
+      <a href="${getSiteUrl()}/dashboard/withdraw" class="btn">VIEW WITHDRAWAL STATUS</a>
     </div>
   `;
 
@@ -375,7 +378,7 @@ export function getWithdrawalApprovedEmail(name: string, amount: number, method:
     <p>Please check your wallet or account. Depending on network congestion, confirmations may take a few moments.</p>
 
     <div style="text-align: center; margin: 24px 0;">
-      <a href="https://youhodler.top/dashboard" class="btn">GO TO DASHBOARD</a>
+      <a href="${getSiteUrl()}/dashboard" class="btn">GO TO DASHBOARD</a>
     </div>
   `;
 
@@ -406,7 +409,7 @@ export function getDepositRejectedEmail(name: string, amount: number, feedback: 
     <p>Please double-check your transaction hash or proof and submit a new deposit request, or contact support.</p>
 
     <div style="text-align: center; margin: 24px 0;">
-      <a href="https://youhodler.top/dashboard/deposit" class="btn">GO TO DEPOSITS</a>
+      <a href="${getSiteUrl()}/dashboard/deposit" class="btn">GO TO DEPOSITS</a>
     </div>
   `;
 
@@ -437,7 +440,7 @@ export function getWithdrawalRejectedEmail(name: string, amount: number, feedbac
     <p>Your funds are safe and available in your balance. You may submit a new request with updated payout details at any time.</p>
 
     <div style="text-align: center; margin: 24px 0;">
-      <a href="https://youhodler.top/dashboard/withdraw" class="btn">VIEW WITHDRAWALS</a>
+      <a href="${getSiteUrl()}/dashboard/withdraw" class="btn">VIEW WITHDRAWALS</a>
     </div>
   `;
 
@@ -468,7 +471,7 @@ export function getInvestmentStartedEmail(name: string, planName: string, amount
     <p>Your earnings will automatically compound into your Interest Wallet on each settlement cycle.</p>
 
     <div style="text-align: center; margin: 24px 0;">
-      <a href="https://youhodler.top/dashboard/investments" class="btn">MONITOR PERFORMANCE &rarr;</a>
+      <a href="${getSiteUrl()}/dashboard/investments" class="btn">MONITOR PERFORMANCE &rarr;</a>
     </div>
   `;
 
@@ -500,7 +503,7 @@ export function getKycStatusEmail(name: string, status: "approved" | "rejected",
     </div>
 
     <div style="text-align: center; margin: 24px 0;">
-      <a href="https://youhodler.top/dashboard/kyc" class="btn">${isApproved ? "VIEW ACCOUNT" : "UPDATE DOCUMENTS"}</a>
+      <a href="${getSiteUrl()}/dashboard/kyc" class="btn">${isApproved ? "VIEW ACCOUNT" : "UPDATE DOCUMENTS"}</a>
     </div>
   `;
 
@@ -660,7 +663,7 @@ export function getPasswordChangedNotificationEmail({
     <p>You can now sign in using your newly configured password. Any active temporary recovery sessions have been revoked.</p>
 
     <div style="text-align: center; margin: 28px 0;">
-      <a href="https://youhodler.top/login" class="btn">SIGN IN TO YOUR PORTFOLIO &rarr;</a>
+      <a href="${getSiteUrl()}/login" class="btn">SIGN IN TO YOUR PORTFOLIO &rarr;</a>
     </div>
 
     <div style="margin-top: 28px; padding: 14px 18px; background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 8px;">
@@ -733,7 +736,7 @@ export function getAdminAssistedPasswordResetEmail({
   adminNote?: string;
   loginUrl?: string;
 }) {
-  const targetLoginUrl = loginUrl || "https://youhodler.top/login";
+  const targetLoginUrl = loginUrl || `${getSiteUrl()}/login`;
   const passwordSection = newPassword
     ? `
       <div style="margin: 20px 0; padding: 16px 20px; background: rgba(30, 41, 59, 0.7); border: 1px solid #334155; border-radius: 8px;">

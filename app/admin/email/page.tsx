@@ -3,6 +3,7 @@
 export const dynamic = "force-dynamic";
 
 import { useState } from "react";
+import { getSiteUrl } from "@/lib/site-url";
 import {
   Mail,
   Send,
@@ -24,8 +25,9 @@ export default function AdminEmailPage() {
   const [singleEmail, setSingleEmail] = useState("");
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
+  const siteUrl = getSiteUrl();
   const [ctaText, setCtaText] = useState("");
-  const [ctaUrl, setCtaUrl] = useState("https://youhodler.com/dashboard");
+  const [ctaUrl, setCtaUrl] = useState(`${siteUrl}/dashboard`);
   const [sendInApp, setSendInApp] = useState(true);
 
   const [testEmail, setTestEmail] = useState("");
@@ -315,7 +317,7 @@ export default function AdminEmailPage() {
                   type="url"
                   value={ctaUrl}
                   onChange={(e) => setCtaUrl(e.target.value)}
-                  placeholder="https://youhodler.com/dashboard"
+                  placeholder={`${siteUrl}/dashboard`}
                   className="w-full bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-600 font-mono text-[11px]"
                 />
               </div>
@@ -526,10 +528,10 @@ export default function AdminEmailPage() {
               </p>
               <ul className="text-xs font-mono space-y-1 text-indigo-950 pt-1">
                 <li className="bg-white/80 px-2 py-1 rounded border border-indigo-200 select-all">
-                  https://youhodler.com/auth/callback
+                  {siteUrl}/auth/callback
                 </li>
                 <li className="bg-white/80 px-2 py-1 rounded border border-indigo-200 select-all">
-                  https://youhodler.com/reset-password
+                  {siteUrl}/reset-password
                 </li>
                 <li className="bg-white/80 px-2 py-1 rounded border border-indigo-200 select-all">
                   http://localhost:3000/auth/callback

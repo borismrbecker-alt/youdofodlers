@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email/resend";
 import { getAccountPendingApprovalEmail } from "@/lib/email/templates";
+import { getSiteUrl } from "@/lib/site-url";
 
 export async function POST(req: Request) {
   try {
@@ -42,7 +43,7 @@ export async function POST(req: Request) {
     try {
       const adminAlertEmail =
         process.env.ADMIN_EMAIL || process.env.SMTP_USER || "support@youhodler.top";
-      const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://youhodler.top";
+      const siteUrl = getSiteUrl();
 
       await sendEmail({
         to: adminAlertEmail,

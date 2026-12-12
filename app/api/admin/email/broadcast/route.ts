@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email/resend";
 import { getBroadcastEmailTemplate } from "@/lib/email/templates";
+import { resolveSiteUrl } from "@/lib/site-url";
 
 export async function POST(req: Request) {
   try {
@@ -137,12 +138,17 @@ export async function POST(req: Request) {
       await Promise.all(
         batch.map(async (recipient) => {
           try {
+            const normalizedCtaText = ctaText?.trim() || undefined;
+            const normalizedCtaUrl = normalizedCtaText
+              ? resolveSiteUrl(ctaUrl?.trim() || "/dashboard")
+              : undefined;
+
             const template = getBroadcastEmailTemplate({
               subject,
               message,
               name: recipient.name,
-              ctaText: ctaText?.trim() || undefined,
-              ctaUrl: ctaUrl?.trim() || undefined,
+              ctaText: normalizedCtaText,
+              ctaUrl: normalizedCtaUrl,
             });
 
             const sendRes = await sendEmail({
